@@ -1282,7 +1282,8 @@ a.hs-snapshot-strip__segment--link {
   color: #212b32;
   text-decoration: none;
 }
-/* Next steps — boxed "Further information" panel with a grey heading band. */
+/* Boxed card with a grey heading band — Next steps ("Further information")
+   and the products block at the top of Product summary. */
 .hs-compare-further { background: #fff; }
 .hs-compare-further__band {
   background-color: #f0f4f5;
@@ -1291,6 +1292,16 @@ a.hs-snapshot-strip__segment--link {
 }
 .hs-compare-further__product + .hs-compare-further__product { margin-top: var(--space-5); }
 .hs-compare-further .nhsuk-summary-list { margin-bottom: 0; }
+/* Products card: Compared condition (left) and Clear all (right) share one line above the table. */
+.hs-compare-products__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.hs-compare-products .nhsuk-table { margin-bottom: 0; }
 
 /* PDP tabs now use the official nhsuk-frontend Tabs CSS (nhs cascade layer);
    the hand-rolled overrides were removed in the NHS DS migration. */

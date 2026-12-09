@@ -5,7 +5,7 @@
 The `/compare` route uses the GOV.UK "Find and compare schools" frame. One section shows at a time, chosen from the contents list with `?section=` (Back works; `?ids=` is kept):
 
 1. **Contents list** (one-third column) — the current section is plain bold text; the others are links.
-2. **Product summary** (default) — compared condition, Product | Supplier table with Remove per row, Clear all, then the "what it is" question tables.
+2. **Product summary** (default) — a boxed card (same style as Next steps) with the compared condition, Product | Supplier table with Remove per row, Clear all, then the "what it is" question tables.
 3. **Narrative sections** — one per entry in `COMPARE_TABLE_SECTIONS` (`lib/compareNarrativeContent.ts`); the section name is the page H1. Each comparison question is its own two-column table with **products as rows** (Product | Answer).
 4. **Next steps** — boxed "Further information" card with product page and supplier per product.
 5. **Previous / Next** pagination under every section.

@@ -80,58 +80,65 @@ function CompareProductsSection({
   onClear?: () => void
 }) {
   return (
-    <div className="hs-compare-products">
-      <p className="nhsuk-body">
-        <strong>Compared condition{sharedTags.length > 1 ? 's' : ''}:</strong>{' '}
-        {sharedTags.length > 0 ? formatConditionLabels(sharedTags) : 'None'}
-      </p>
-      <table className="nhsuk-table">
-        <caption className="nhsuk-u-visually-hidden">Products in this comparison</caption>
-        <thead className="nhsuk-table__head">
-          <tr className="nhsuk-table__row">
-            <th scope="col" className="nhsuk-table__header">
-              Product
-            </th>
-            <th scope="col" className="nhsuk-table__header">
-              Supplier
-            </th>
-            {onRemove ? (
+    <div className="nhsuk-card hs-compare-further hs-compare-products">
+      <div className="hs-compare-further__band">
+        <h2 className="nhsuk-heading-s nhsuk-u-margin-bottom-0">Products you&apos;re comparing</h2>
+      </div>
+      <div className="nhsuk-card__content">
+        <div className="hs-compare-products__bar">
+          <p className="nhsuk-body nhsuk-u-margin-bottom-0">
+            <strong>Compared condition{sharedTags.length > 1 ? 's' : ''}:</strong>{' '}
+            {sharedTags.length > 0 ? formatConditionLabels(sharedTags) : 'None'}
+          </p>
+          {onClear ? (
+            <button type="button" onClick={onClear} className="hs-compare-clear-all min-h-[44px]">
+              Clear all
+            </button>
+          ) : null}
+        </div>
+        <table className="nhsuk-table">
+          <caption className="nhsuk-u-visually-hidden">Products in this comparison</caption>
+          <thead className="nhsuk-table__head">
+            <tr className="nhsuk-table__row">
               <th scope="col" className="nhsuk-table__header">
-                <span className="nhsuk-u-visually-hidden">Action</span>
+                Product
               </th>
-            ) : null}
-          </tr>
-        </thead>
-        <tbody className="nhsuk-table__body">
-          {apps.map((app) => (
-            <tr key={app.id} className="nhsuk-table__row">
-              <th scope="row" className="nhsuk-table__header">
-                {app.app_name}
+              <th scope="col" className="nhsuk-table__header">
+                Supplier
               </th>
-              <td className="nhsuk-table__cell">
-                <SupplierValue app={app} />
-              </td>
               {onRemove ? (
-                <td className="nhsuk-table__cell hs-compare-action">
-                  <button
-                    type="button"
-                    onClick={() => onRemove(app.id)}
-                    className="hs-link-button"
-                    aria-label={`Remove ${app.app_name} from the comparison`}
-                  >
-                    Remove
-                  </button>
-                </td>
+                <th scope="col" className="nhsuk-table__header">
+                  <span className="nhsuk-u-visually-hidden">Action</span>
+                </th>
               ) : null}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {onClear ? (
-        <button type="button" onClick={onClear} className="hs-compare-clear-all min-h-[44px]">
-          Clear all
-        </button>
-      ) : null}
+          </thead>
+          <tbody className="nhsuk-table__body">
+            {apps.map((app) => (
+              <tr key={app.id} className="nhsuk-table__row">
+                <th scope="row" className="nhsuk-table__header">
+                  {app.app_name}
+                </th>
+                <td className="nhsuk-table__cell">
+                  <SupplierValue app={app} />
+                </td>
+                {onRemove ? (
+                  <td className="nhsuk-table__cell hs-compare-action">
+                    <button
+                      type="button"
+                      onClick={() => onRemove(app.id)}
+                      className="hs-link-button"
+                      aria-label={`Remove ${app.app_name} from the comparison`}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
