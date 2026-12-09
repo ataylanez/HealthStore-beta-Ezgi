@@ -2,13 +2,16 @@
 
 ## Overview
 
-The `/compare` route implements a **hybrid layout**:
+The `/compare` route uses the GOV.UK "Find and compare schools" frame on one page:
 
-1. **Summary strip** — Logo, app name, supplier, and condition tags per selected app.
-2. **Grouped comparison matrix** — Three sections with sticky row-label column on wide screens; sticky header row with app names.
-3. **Evidence & procurement footer** — Short **first-block clinical evidence excerpt** per app (from `evidence_summary`) plus links to the full PDP for evidence, DTAC, and pricing caveats.
+1. **Contents list** (one-third column, sticky from tablet up) — jump links to each section; the section in view is marked current.
+2. **Your products** — compared condition, Product | Supplier table with Remove per row, Clear all.
+3. **Narrative sections** — one H2 per entry in `COMPARE_TABLE_SECTIONS` (`lib/compareNarrativeContent.ts`). Each comparison question is its own two-column table with **products as rows** (Product | Answer).
+4. **Next steps** — boxed "Further information" card with product page, express interest (not for market-preview products) and supplier per product.
 
 Constraints unchanged: **up to four apps**, **same condition area** only (`CompareBasketProvider` + `sanitizeIdsForCompare`).
+
+> The row catalogue below predates the narrative content model and is kept for reference; the live rows are defined in `COMPARE_TABLE_SECTIONS`.
 
 ---
 
@@ -38,20 +41,19 @@ Helpers live in [`lib/compareFieldFormat.ts`](../lib/compareFieldFormat.ts). Emp
 
 ## Functional acceptance criteria
 
-- [ ] Empty basket shows empty state with CTA to `/apps/condition-catalogue`.
-- [ ] With 1–4 apps selected, summary strip shows each app’s logo, name, supplier, and condition tag pills.
-- [ ] Comparison table lists **all rows** above under the correct **section headers**: Clinical context; Adoption & assurance; Commercial & delivery.
-- [ ] Horizontal scroll appears below `min-width` breakpoint without clipping sticky first column.
-- [ ] Sticky header row shows app name + supplier under each column (desktop).
-- [ ] Each row renders per-cell content without throwing when optional JSON fields are missing (`context_of_use`, `technical_integrations`, etc.).
-- [ ] “Evidence and procurement detail” section shows a **truncated clinical evidence excerpt** per selected app and **View full evidence on product page** links.
+- [ ] Empty basket shows the empty state with a link to `/catalogue` and no contents list.
+- [ ] With 1–4 apps selected, the contents list lists Your products, every narrative section and Next steps; each link jumps to its section.
+- [ ] The current-section highlight follows scrolling.
+- [ ] Every comparison table is two columns (Product | Answer) with one row per selected product; no table scrolls horizontally at 375px.
+- [ ] Remove takes a product out of every table; Clear all shows the empty state.
+- [ ] Market-preview products show "Not held on the HealthStore" for commercial rows and have no Express interest link in Next steps.
 
 ---
 
 ## Accessibility & content
 
 - [ ] `<caption>` describes the table purpose (screen readers).
-- [ ] Section bands use semantic `<section>` with `aria-labelledby` for the evidence footer.
+- [ ] Every section is a `<section>` with `aria-labelledby` pointing at its H2; product names are `th scope="row"`.
 - [ ] Remove buttons retain `aria-label` including app name.
 
 ---
@@ -73,5 +75,8 @@ Apps without `context_of_use`, `technical_integrations`, or `evidence_summary` w
 
 | File | Role |
 |------|------|
-| [`app/compare/CompareClient.tsx`](../app/compare/CompareClient.tsx) | UI structure, grouped rows, summary + footer |
+| [`app/compare/CompareClient.tsx`](../app/compare/CompareClient.tsx) | Page frame: contents list + two-thirds column |
+| [`components/compare/CompareNarrativeTables.tsx`](../components/compare/CompareNarrativeTables.tsx) | Your products, per-question tables, Next steps |
+| [`components/compare/CompareContentsList.tsx`](../components/compare/CompareContentsList.tsx) | In-page contents list with current-section highlight |
+| [`lib/compareNarrativeContent.ts`](../lib/compareNarrativeContent.ts) | Sections, rows and nav items |
 | [`lib/compareFieldFormat.ts`](../lib/compareFieldFormat.ts) | Formatting, truncation, fallbacks |

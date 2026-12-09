@@ -5,23 +5,28 @@ import CompareClient from './CompareClient'
 export const metadata = { title: 'Comparison tool — NHS HealthStore' }
 
 function CompareSkeleton() {
+  const bar = (width: number | string, height = 16, mb = 12) => (
+    <div style={{ height, width, background: 'var(--border)', borderRadius: 4, marginBottom: mb }} />
+  )
   return (
-    <div className="nhsuk-width-container nhsuk-main-wrapper">
-      <div className="mb-4 flex flex-wrap items-center gap-2 hs-text-label" style={{ color: 'var(--text-muted)' }} aria-hidden>
-        <div style={{ height: 14, width: 48, background: 'var(--border)', borderRadius: 4 }} />
-        <span>/</span>
-        <div style={{ height: 14, width: 120, background: 'var(--border)', borderRadius: 4 }} />
-      </div>
-      <div className="mb-8">
-        <div style={{ height: 36, width: 280, background: 'var(--border)', borderRadius: 6, marginBottom: 8 }} />
-        <div style={{ height: 18, width: 360, background: 'var(--border)', borderRadius: 4 }} />
-      </div>
-      <div className="hs-surface-card rounded-xl border p-6 mb-8 bg-white" style={{ borderColor: 'var(--border)' }}>
-        <div style={{ height: 16, width: 200, background: 'var(--border)', borderRadius: 4, marginBottom: 16 }} />
-        <div className="flex flex-wrap gap-2">
-          {[...Array(8)].map((_, i) => (
-            <div key={i} style={{ height: 36, width: 100, background: 'var(--border)', borderRadius: 8, opacity: 0.5 }} />
-          ))}
+    <div className="nhsuk-width-container" aria-hidden>
+      <div className="nhsuk-u-padding-top-4">{bar(160, 14)}</div>
+      <div className="nhsuk-main-wrapper nhsuk-main-wrapper--s">
+        <div className="nhsuk-grid-row">
+          <div className="nhsuk-grid-column-one-third">
+            {[...Array(7)].map((_, i) => (
+              <div key={i}>{bar('70%', 14, 20)}</div>
+            ))}
+          </div>
+          <div className="nhsuk-grid-column-two-thirds">
+            {bar(200, 20)}
+            {bar(280, 40, 24)}
+            {bar('90%', 18, 32)}
+            {bar(180, 28, 16)}
+            {[...Array(3)].map((_, i) => (
+              <div key={i}>{bar('100%', 44, 4)}</div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

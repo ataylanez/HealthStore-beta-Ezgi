@@ -297,10 +297,6 @@ function getFundingLevers(app: App): CompareCell {
   return text(getFundingEligibility(app))
 }
 
-function getProductProfileLink(app: App): CompareCell {
-  return { kind: 'link', label: `View ${app.short_name ?? app.app_name} page`, href: `/apps/${app.slug}` }
-}
-
 /* ------------------------------------------------------------------ */
 /* Table inventory                                                     */
 /* ------------------------------------------------------------------ */
@@ -358,7 +354,18 @@ export const COMPARE_TABLE_SECTIONS: CompareTableSectionDef[] = [
       { key: 'commercial_model', label: 'Commercial model', getCell: getCommercialModel },
       { key: 'procurement_route', label: 'Procurement route', getCell: getProcurementRoute },
       { key: 'funding_levers', label: 'Funding levers', getCell: getFundingLevers },
-      { key: 'product_profile', label: 'Product page', getCell: getProductProfileLink },
     ],
   },
+]
+
+/**
+ * In-page contents list for the comparison tool. Built from the table inventory,
+ * so a new section added above appears in the side nav automatically.
+ */
+export type CompareNavItem = { id: string; label: string }
+
+export const COMPARE_NAV_ITEMS: CompareNavItem[] = [
+  { id: 'your-products', label: 'Your products' },
+  ...COMPARE_TABLE_SECTIONS.map((s) => ({ id: s.id, label: s.caption })),
+  { id: 'next-steps', label: 'Next steps' },
 ]
