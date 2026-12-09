@@ -1230,34 +1230,20 @@ a.hs-snapshot-strip__segment--link {
 }
 
 /*
- * Comparison tool — side contents list + products-as-rows tables
- * (after GOV.UK "Find and compare schools"). Each comparison question is a
+ * Comparison tool — side contents list (one section shown at a time, with
+ * Previous/Next) + products-as-rows tables (after GOV.UK "Find and compare schools"). Each comparison question is a
  * small two-column NHS table (Product | Answer), so tables grow downwards as
  * products are added and stay readable at phone width.
  */
 .hs-compare-aside .nhsuk-contents-list { margin-bottom: var(--space-5); }
 @media (min-width: 48.0625em) {
-  /* The aside is a floated grid column inside a full-height row, so it (not
-     the nav) is the element that can stick while the comparison scrolls. */
-  .hs-compare-aside {
-    position: sticky;
-    top: var(--space-5);
-  }
   .hs-compare-aside .nhsuk-contents-list { margin-bottom: 0; }
 }
-/* Section being read — NHS "current" treatment (bold, dark, no underline),
-   kept as a link because it is still a useful jump target on a single page. */
-.hs-compare-aside .nhsuk-contents-list__item--current .nhsuk-contents-list__link {
-  font-weight: 600;
-  color: var(--text-primary);
-  text-decoration: none;
-}
-.hs-compare-aside .nhsuk-contents-list__item--current .nhsuk-contents-list__link:hover {
-  text-decoration: underline;
-}
-/* Jump targets land with breathing room above the heading. */
-.hs-compare-section { scroll-margin-top: var(--space-5); }
-.hs-compare-section + .hs-compare-section { margin-top: var(--space-5); }
+.hs-compare-pagination { margin-top: var(--space-6); }
+/* Product summary: the selected-products table and Clear all stand apart from the question tables. */
+.hs-compare-products { margin-bottom: var(--space-6); }
+/* H1 takes programmatic focus on section change — no visible focus ring for that. */
+.hs-compare-heading:focus { outline: none; }
 .hs-compare-tables .nhsuk-table th,
 .hs-compare-tables .nhsuk-table td {
   vertical-align: top;

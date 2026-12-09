@@ -2,12 +2,13 @@
 
 ## Overview
 
-The `/compare` route uses the GOV.UK "Find and compare schools" frame on one page:
+The `/compare` route uses the GOV.UK "Find and compare schools" frame. One section shows at a time, chosen from the contents list with `?section=` (Back works; `?ids=` is kept):
 
-1. **Contents list** (one-third column, sticky from tablet up) — jump links to each section; the section in view is marked current.
-2. **Your products** — compared condition, Product | Supplier table with Remove per row, Clear all.
-3. **Narrative sections** — one H2 per entry in `COMPARE_TABLE_SECTIONS` (`lib/compareNarrativeContent.ts`). Each comparison question is its own two-column table with **products as rows** (Product | Answer).
-4. **Next steps** — boxed "Further information" card with product page, express interest (not for market-preview products) and supplier per product.
+1. **Contents list** (one-third column) — the current section is plain bold text; the others are links.
+2. **Product summary** (default) — compared condition, Product | Supplier table with Remove per row, Clear all, then the "what it is" question tables.
+3. **Narrative sections** — one per entry in `COMPARE_TABLE_SECTIONS` (`lib/compareNarrativeContent.ts`); the section name is the page H1. Each comparison question is its own two-column table with **products as rows** (Product | Answer).
+4. **Next steps** — boxed "Further information" card with product page and supplier per product.
+5. **Previous / Next** pagination under every section.
 
 Constraints unchanged: **up to four apps**, **same condition area** only (`CompareBasketProvider` + `sanitizeIdsForCompare`).
 
@@ -42,11 +43,13 @@ Helpers live in [`lib/compareFieldFormat.ts`](../lib/compareFieldFormat.ts). Emp
 ## Functional acceptance criteria
 
 - [ ] Empty basket shows the empty state with a link to `/catalogue` and no contents list.
-- [ ] With 1–4 apps selected, the contents list lists Your products, every narrative section and Next steps; each link jumps to its section.
-- [ ] The current-section highlight follows scrolling.
+- [ ] With 1–4 apps selected, the contents list shows Product summary, every narrative section and Next steps; each link shows only that section, with its name as the H1.
+- [ ] `/compare` with no or an unknown `section` shows Product summary.
+- [ ] Previous / Next name the neighbouring sections; Product summary has no Previous and Next steps has no Next.
+- [ ] Back returns to the previous section.
 - [ ] Every comparison table is two columns (Product | Answer) with one row per selected product; no table scrolls horizontally at 375px.
 - [ ] Remove takes a product out of every table; Clear all shows the empty state.
-- [ ] Market-preview products show "Not held on the HealthStore" for commercial rows and have no Express interest link in Next steps.
+- [ ] Market-preview products show "Not held on the HealthStore" for commercial rows.
 
 ---
 

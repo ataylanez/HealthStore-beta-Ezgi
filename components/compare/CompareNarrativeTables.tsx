@@ -3,24 +3,24 @@
 import Link from 'next/link'
 import type { App } from '@/lib/data'
 import { CHECK_WITH_SUPPLIER } from '@/lib/data'
-import { isMarketPreview } from '@/lib/marketPreview'
 import { formatConditionLabels } from '@/lib/compareConditions'
 import {
   COMPARE_TABLE_SECTIONS,
   type CompareCell,
   type CompareTableRowDef,
-  type CompareTableSectionDef,
 } from '@/lib/compareNarrativeContent'
 
 /**
- * Comparison body — one section per narrative area, each comparison question
- * rendered as its own small NHS table with products as rows (Product | Answer).
+ * Comparison body — shows one section at a time (chosen from the side contents
+ * list via ?section=). Each comparison question is its own small NHS table with
+ * products as rows (Product | Answer).
  * Tables grow downwards as products are added, so the layout holds at any
  * basket size and at phone width without horizontal scroll.
  * (Pattern after GOV.UK "Find and compare schools"; NHS table component:
  * service-manual.nhs.uk/design-system/components/table)
  *
- * Section ids match COMPARE_NAV_ITEMS so the side contents list can jump to them.
+ * The section title is the page H1 (rendered by CompareClient with id
+ * COMPARE_SECTION_HEADING_ID), so blocks here carry no heading of their own.
  * Content resolves narrative-first via lib/compareNarrativeContent.ts.
  */
 
@@ -80,10 +80,7 @@ function CompareProductsSection({
   onClear?: () => void
 }) {
   return (
-    <section id="your-products" aria-labelledby="your-products-heading" className="hs-compare-section">
-      <h2 id="your-products-heading" className="nhsuk-heading-l">
-        Your products
-      </h2>
+    <div className="hs-compare-products">
       <p className="nhsuk-body">
         <strong>Compared condition{sharedTags.length > 1 ? 's' : ''}:</strong>{' '}
         {sharedTags.length > 0 ? formatConditionLabels(sharedTags) : 'None'}
@@ -135,7 +132,7 @@ function CompareProductsSection({
           Clear all
         </button>
       ) : null}
-    </section>
+    </div>
   )
 }
 
@@ -169,86 +166,63 @@ function CompareRowTable({ row, apps }: { row: CompareTableRowDef; apps: App[] }
   )
 }
 
-function CompareSectionBlock({ section, apps }: { section: CompareTableSectionDef; apps: App[] }) {
-  const headingId = `${section.id}-heading`
-  return (
-    <section id={section.id} aria-labelledby={headingId} className="hs-compare-section">
-      <h2 id={headingId} className="nhsuk-heading-l">
-        {section.caption}
-      </h2>
-      {section.rows.map((row) => (
-        <CompareRowTable key={row.key} row={row} apps={apps} />
-      ))}
-    </section>
-  )
-}
-
 function CompareNextSteps({ apps }: { apps: App[] }) {
   return (
-    <section id="next-steps" aria-labelledby="next-steps-heading" className="hs-compare-section">
-      <h2 id="next-steps-heading" className="nhsuk-heading-l">
-        Next steps
-      </h2>
-      <div className="nhsuk-card hs-compare-further">
-        <div className="hs-compare-further__band">
-          <h3 className="nhsuk-heading-s nhsuk-u-margin-bottom-0">Further information</h3>
-        </div>
-        <div className="nhsuk-card__content">
-          {apps.map((app) => (
-            <div key={app.id} className="hs-compare-further__product">
-              <h3 className="nhsuk-heading-m">{app.app_name}</h3>
-              <dl className="nhsuk-summary-list">
-                <div className="nhsuk-summary-list__row">
-                  <dt className="nhsuk-summary-list__key">Product page</dt>
-                  <dd className="nhsuk-summary-list__value">
-                    <Link href={`/apps/${app.slug}`} className="nhsuk-link">
-                      View {app.app_name}&apos;s product page
-                    </Link>
-                  </dd>
-                </div>
-                {!isMarketPreview(app) ? (
-                  <div className="nhsuk-summary-list__row">
-                    <dt className="nhsuk-summary-list__key">Express interest</dt>
-                    <dd className="nhsuk-summary-list__value">
-                      <Link href={`/apps/${app.slug}/express-interest`} className="nhsuk-link">
-                        Express interest in {app.app_name}
-                      </Link>
-                    </dd>
-                  </div>
-                ) : null}
-                <div className="nhsuk-summary-list__row">
-                  <dt className="nhsuk-summary-list__key">Supplier</dt>
-                  <dd className="nhsuk-summary-list__value">
-                    <SupplierValue app={app} />
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          ))}
-        </div>
+    <div className="nhsuk-card hs-compare-further">
+      <div className="hs-compare-further__band">
+        <h2 className="nhsuk-heading-s nhsuk-u-margin-bottom-0">Further information</h2>
       </div>
-    </section>
+      <div className="nhsuk-card__content">
+        {apps.map((app) => (
+          <div key={app.id} className="hs-compare-further__product">
+            <h3 className="nhsuk-heading-m">{app.app_name}</h3>
+            <dl className="nhsuk-summary-list">
+              <div className="nhsuk-summary-list__row">
+                <dt className="nhsuk-summary-list__key">Product page</dt>
+                <dd className="nhsuk-summary-list__value">
+                  <Link href={`/apps/${app.slug}`} className="nhsuk-link">
+                    View {app.app_name}&apos;s product page
+                  </Link>
+                </dd>
+              </div>
+              <div className="nhsuk-summary-list__row">
+                <dt className="nhsuk-summary-list__key">Supplier</dt>
+                <dd className="nhsuk-summary-list__value">
+                  <SupplierValue app={app} />
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 
+export const COMPARE_SECTION_HEADING_ID = 'compare-section-heading'
+
 export default function CompareNarrativeTables({
+  activeId,
   selected,
   sharedTags,
   onRemove,
   onClear,
 }: {
+  /** Section to show — an id from COMPARE_NAV_ITEMS. */
+  activeId: string
   selected: App[]
   sharedTags: string[]
   onRemove?: (id: string) => void
   onClear?: () => void
 }) {
+  const tableSection = COMPARE_TABLE_SECTIONS.find((s) => s.id === activeId)
   return (
-    <div className="hs-compare-tables">
-      <CompareProductsSection apps={selected} sharedTags={sharedTags} onRemove={onRemove} onClear={onClear} />
-      {COMPARE_TABLE_SECTIONS.map((section) => (
-        <CompareSectionBlock key={section.id} section={section} apps={selected} />
-      ))}
-      <CompareNextSteps apps={selected} />
-    </div>
+    <section id={activeId} aria-labelledby={COMPARE_SECTION_HEADING_ID} className="hs-compare-tables">
+      {activeId === 'product-summary' ? (
+        <CompareProductsSection apps={selected} sharedTags={sharedTags} onRemove={onRemove} onClear={onClear} />
+      ) : null}
+      {tableSection?.rows.map((row) => <CompareRowTable key={row.key} row={row} apps={selected} />)}
+      {activeId === 'next-steps' ? <CompareNextSteps apps={selected} /> : null}
+    </section>
   )
 }

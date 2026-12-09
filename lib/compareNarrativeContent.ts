@@ -303,8 +303,8 @@ function getFundingLevers(app: App): CompareCell {
 
 export const COMPARE_TABLE_SECTIONS: CompareTableSectionDef[] = [
   {
-    id: 'what-it-is',
-    caption: "What it is and who it's for",
+    id: 'product-summary',
+    caption: 'Product summary',
     rows: [
       { key: 'therapeutic_type', label: 'Therapeutic type', getCell: getTherapeuticType },
       { key: 'what_it_does', label: 'What it does', getCell: getWhatItDoes },
@@ -359,13 +359,19 @@ export const COMPARE_TABLE_SECTIONS: CompareTableSectionDef[] = [
 ]
 
 /**
- * In-page contents list for the comparison tool. Built from the table inventory,
- * so a new section added above appears in the side nav automatically.
+ * Contents list for the comparison tool. Each item is a section shown on its own
+ * (selected with ?section=), built from the table inventory so a new section
+ * added above appears in the side nav automatically. Product summary also
+ * carries the selected-products table (see CompareNarrativeTables).
  */
 export type CompareNavItem = { id: string; label: string }
 
 export const COMPARE_NAV_ITEMS: CompareNavItem[] = [
-  { id: 'your-products', label: 'Your products' },
   ...COMPARE_TABLE_SECTIONS.map((s) => ({ id: s.id, label: s.caption })),
   { id: 'next-steps', label: 'Next steps' },
 ]
+
+/** The section for a ?section= value — the first section when missing or unknown. */
+export function resolveCompareSection(param: string | null | undefined): CompareNavItem {
+  return COMPARE_NAV_ITEMS.find((item) => item.id === param) ?? COMPARE_NAV_ITEMS[0]
+}

@@ -1,8 +1,18 @@
 import { Suspense } from 'react'
 import { getAllApps } from '@/lib/data'
+import { resolveCompareSection } from '@/lib/compareNarrativeContent'
 import CompareClient from './CompareClient'
 
-export const metadata = { title: 'Comparison tool — NHS HealthStore' }
+/** Tab title names the section on view (?section=); Product summary when absent. */
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string | string[] }>
+}) {
+  const { section } = await searchParams
+  const active = resolveCompareSection(Array.isArray(section) ? section[0] : section)
+  return { title: `${active.label} — Comparison tool — NHS HealthStore` }
+}
 
 function CompareSkeleton() {
   const bar = (width: number | string, height = 16, mb = 12) => (

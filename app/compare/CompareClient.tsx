@@ -1,20 +1,22 @@
 'use client'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import type { App } from '@/lib/data'
 import { useCompareBasket } from '@/components/CompareBasketProvider'
 import { sharedConditionTags } from '@/lib/compareConditions'
-import { COMPARE_NAV_ITEMS } from '@/lib/compareNarrativeContent'
+import { COMPARE_NAV_ITEMS, resolveCompareSection } from '@/lib/compareNarrativeContent'
 import { PageBreadcrumb } from '@/components/PageBreadcrumb'
-import CompareNarrativeTables from '@/components/compare/CompareNarrativeTables'
+import CompareNarrativeTables, { COMPARE_SECTION_HEADING_ID } from '@/components/compare/CompareNarrativeTables'
 import CompareContentsList from '@/components/compare/CompareContentsList'
+import { Pagination } from '@/components/Pagination'
 
 type Props = { allApps: App[] }
 
 /**
  * Comparison tool on the NHS page template: contents list in a one-third
- * column (jump links to sections on this page), comparison in two-thirds.
+ * column, comparison in two-thirds. One section shows at a time, chosen with
+ * ?section= (Back works and links can be shared); Previous/Next step through them.
  * Same frame as the product pages (components/product/PdpFrame.tsx).
  */
 export default function CompareClient({ allApps }: Props) {
@@ -32,6 +34,33 @@ export default function CompareClient({ allApps }: Props) {
   const selected = selectedIds.map((id) => allApps.find((a) => a.id === id)).filter(Boolean) as App[]
 
   const sharedTags = useMemo(() => sharedConditionTags(selected), [selected])
+
+  const active = resolveCompareSection(searchParams?.get('section'))
+  const activeIndex = COMPARE_NAV_ITEMS.findIndex((item) => item.id === active.id)
+  const prevItem = activeIndex > 0 ? COMPARE_NAV_ITEMS[activeIndex - 1] : undefined
+  const nextItem = COMPARE_NAV_ITEMS[activeIndex + 1]
+
+  /** Section link — keeps ?ids= so a shared comparison stays shareable. */
+  const sectionHref = (id: string) => {
+    const ids = idsParam
+      .split(',')
+      .map((s) => encodeURIComponent(s.trim()))
+      .filter(Boolean)
+      .join(',')
+    return `/compare?${ids ? `ids=${ids}&` : ''}section=${encodeURIComponent(id)}`
+  }
+
+  // Switching section keeps the same route, so Next won't reset the scroll.
+  // Start the new section at the top and move focus to its H1 so screen
+  // readers announce it — as a full page load would. Skipped on first render.
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const shownSection = useRef(active.id)
+  useEffect(() => {
+    if (shownSection.current === active.id) return
+    shownSection.current = active.id
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    headingRef.current?.focus({ preventScroll: true })
+  }, [active.id])
 
   return (
     <div className="nhsuk-width-container">
@@ -55,19 +84,33 @@ export default function CompareClient({ allApps }: Props) {
         ) : (
           <div className="nhsuk-grid-row">
             <aside className="nhsuk-grid-column-one-third hs-compare-aside">
-              <CompareContentsList items={COMPARE_NAV_ITEMS} />
+              <CompareContentsList items={COMPARE_NAV_ITEMS} activeId={active.id} hrefFor={sectionHref} />
             </aside>
 
             <div className="nhsuk-grid-column-two-thirds hs-pdp-main">
-              <h1 className="nhsuk-heading-xl">
+              <h1 className="nhsuk-heading-xl hs-compare-heading" id={COMPARE_SECTION_HEADING_ID} ref={headingRef} tabIndex={-1}>
                 <span className="nhsuk-caption-xl">Comparing your products</span>
-                Comparison tool
+                {active.label}
               </h1>
-              <p className="nhsuk-body-l">
-                What each product is, the evidence behind it, assurance, what it takes to work locally, NHS
-                experience, and cost.
-              </p>
-              <CompareNarrativeTables selected={selected} sharedTags={sharedTags} onRemove={remove} onClear={clear} />
+              {active.id === 'product-summary' ? (
+                <p className="nhsuk-body-l">
+                  What each product is, the evidence behind it, assurance, what it takes to work locally, NHS
+                  experience, and cost. Use the sections to move through the comparison.
+                </p>
+              ) : null}
+              <CompareNarrativeTables
+                activeId={active.id}
+                selected={selected}
+                sharedTags={sharedTags}
+                onRemove={remove}
+                onClear={clear}
+              />
+              <div className="hs-compare-pagination">
+                <Pagination
+                  previous={prevItem ? { href: sectionHref(prevItem.id), label: prevItem.label } : undefined}
+                  next={nextItem ? { href: sectionHref(nextItem.id), label: nextItem.label } : undefined}
+                />
+              </div>
             </div>
           </div>
         )}

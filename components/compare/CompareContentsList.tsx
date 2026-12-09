@@ -1,49 +1,25 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import type { CompareNavItem } from '@/lib/compareNarrativeContent'
 
-/** Distance from the viewport top at which a section counts as "being read". */
-const ACTIVE_OFFSET_PX = 120
-
 /**
- * In-page contents list for the comparison tool — the NHS Contents list with
- * jump links to sections on the same page. The section currently being read is
- * marked current (aria-current="location") but stays a link, because on a
- * single page it is still a useful target.
+ * Contents list for the comparison tool — the NHS Contents list. Each item
+ * shows one section of the comparison on its own (?section=), so it behaves
+ * like a set of pages within the single tool. The current section is plain
+ * bold text (NHS `nhsuk-contents-list__current`), as on the product pages
+ * (components/PdpSectionNav.tsx).
  * [Provenance: NHS] service-manual.nhs.uk/design-system/components/contents-list
  */
-export default function CompareContentsList({ items }: { items: CompareNavItem[] }) {
-  const [activeId, setActiveId] = useState(items[0]?.id ?? '')
-
-  useEffect(() => {
-    let frame = 0
-    const update = () => {
-      frame = 0
-      let current = items[0]?.id ?? ''
-      for (const item of items) {
-        const el = document.getElementById(item.id)
-        if (el && el.getBoundingClientRect().top <= ACTIVE_OFFSET_PX) current = item.id
-      }
-      // At the bottom of the page the last short section may never reach the offset.
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-        current = items[items.length - 1]?.id ?? current
-      }
-      setActiveId(current)
-    }
-    const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(update)
-    }
-    update()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-      if (frame) window.cancelAnimationFrame(frame)
-    }
-  }, [items])
-
+export default function CompareContentsList({
+  items,
+  activeId,
+  hrefFor,
+}: {
+  items: CompareNavItem[]
+  activeId: string
+  hrefFor: (id: string) => string
+}) {
   if (items.length === 0) return null
 
   return (
@@ -56,15 +32,15 @@ export default function CompareContentsList({ items }: { items: CompareNavItem[]
             <li
               key={item.id}
               className={`nhsuk-contents-list__item${isActive ? ' nhsuk-contents-list__item--current' : ''}`}
+              aria-current={isActive ? 'page' : undefined}
             >
-              <a
-                className="nhsuk-contents-list__link"
-                href={`#${item.id}`}
-                aria-current={isActive ? 'location' : undefined}
-                onClick={() => setActiveId(item.id)}
-              >
-                {item.label}
-              </a>
+              {isActive ? (
+                <span className="nhsuk-contents-list__current">{item.label}</span>
+              ) : (
+                <Link className="nhsuk-contents-list__link" href={hrefFor(item.id)}>
+                  {item.label}
+                </Link>
+              )}
             </li>
           )
         })}
