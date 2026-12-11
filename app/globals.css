@@ -1303,6 +1303,23 @@ a.hs-snapshot-strip__segment--link {
 }
 .hs-compare-products .nhsuk-table { margin-bottom: 0; }
 
+/* Comparison list (/compare without ?ids=) — one condition per page
+   (?condition=), after GOV.UK "My schools list". */
+.hs-compare-list .nhsuk-form-group { margin-bottom: var(--space-4); }
+/* Divider under each product, as in the reference. The row wraps the NHS
+   checkbox item so the item keeps its 40px left padding for the box. */
+.hs-compare-list__row {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+.hs-compare-list__row .nhsuk-checkboxes__item { margin-bottom: 0; }
+.hs-compare-list__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.hs-compare-list__actions .nhsuk-button { margin-bottom: var(--space-4); }
+
 /* PDP tabs now use the official nhsuk-frontend Tabs CSS (nhs cascade layer);
    the hand-rolled overrides were removed in the NHS DS migration. */
 

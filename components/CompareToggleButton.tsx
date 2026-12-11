@@ -21,11 +21,9 @@ export function CompareToggleButton({
   borderless?: boolean
   solid?: boolean
 }) {
-  const { toggle, isInBasket, canAdd, ids, incompatibleCompareTooltip } = useCompareBasket()
+  /** The comparison list takes products from any condition, so this never blocks. */
+  const { toggle, isInBasket } = useCompareBasket()
   const added = isInBasket(appId)
-  const atCapacity = !added && ids.length >= 4
-  /** Use aria-disabled (not native disabled) so the control stays in the tab order. */
-  const blocked = !added && !canAdd(appId)
 
   /* nhsuk-colour("grey-1") fill, nhsuk-colour("black") press shadow, nhsuk-colour("white") text. */
   const solidClasses =
@@ -37,26 +35,17 @@ export function CompareToggleButton({
       pressed={added}
       borderless={borderless}
       size={size}
-      aria-label={added ? 'Remove from compare' : 'Add to compare'}
       aria-pressed={added}
-      ariaDisabled={blocked}
-      disabledReason={
-        blocked
-          ? atCapacity
-            ? 'A maximum of 4 apps can be in the comparison tool.'
-            : incompatibleCompareTooltip || undefined
-          : undefined
-      }
       onClick={() => toggle(appId)}
       className={`${solid ? solidClasses : ''} ${size === 'none' ? 'py-4 hs-text-label' : ''} ${className}`}
     >
       <span className="inline-flex items-center justify-center gap-2">
         {added ? (
-          'Remove from compare'
+          'Remove from comparison list'
         ) : (
           <>
             <GitCompare className="w-4 h-4 shrink-0" aria-hidden />
-            Add to compare
+            Add to comparison list
           </>
         )}
       </span>

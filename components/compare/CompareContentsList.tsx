@@ -15,15 +15,18 @@ export default function CompareContentsList({
   items,
   activeId,
   hrefFor,
+  label = 'Comparison sections',
 }: {
   items: CompareNavItem[]
   activeId: string
   hrefFor: (id: string) => string
+  /** Accessible name for the nav landmark. */
+  label?: string
 }) {
   if (items.length === 0) return null
 
   return (
-    <nav className="nhsuk-contents-list" role="navigation" aria-label="Comparison sections">
+    <nav className="nhsuk-contents-list" role="navigation" aria-label={label}>
       <h2 className="nhsuk-u-visually-hidden">Contents</h2>
       <ol className="nhsuk-contents-list__list">
         {items.map((item) => {

@@ -143,7 +143,7 @@ export default function Nav({
 }) {
   const path = usePathname() ?? ''
   const router = useRouter()
-  const { ids, count } = useCompareBasket()
+  const { count } = useCompareBasket()
   const { signedIn: portalAccount, signOut: portalSignOut } = useSupplierPortal()
   const isPortal = isSupplierPortalPath(path)
   const menuId = useId()
@@ -156,8 +156,8 @@ export default function Nav({
   const [overflowIds, setOverflowIds] = useState<string[]>([])
   const [moreOpen, setMoreOpen] = useState(false)
 
-  const compareHref =
-    ids.length > 0 ? `/compare?ids=${ids.map(id => encodeURIComponent(id)).join(',')}` : '/compare'
+  /** The comparison list; comparisons start from there (one condition at a time). */
+  const compareHref = '/compare'
 
   const commissionerEntries: NavEntry[] = [
     {
@@ -185,7 +185,7 @@ export default function Nav({
           ) : null}
         </>
       ),
-      ariaLabel: count > 0 ? `Comparison tool, ${count} selected` : 'Comparison tool',
+      ariaLabel: count > 0 ? `Comparison tool, ${count} in your list` : 'Comparison tool',
       active: path === '/compare',
     },
     {

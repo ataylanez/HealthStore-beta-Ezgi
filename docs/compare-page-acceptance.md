@@ -2,15 +2,27 @@
 
 ## Overview
 
-The `/compare` route uses the GOV.UK "Find and compare schools" frame. One section shows at a time, chosen from the contents list with `?section=` (Back works; `?ids=` is kept):
+`/compare` has two views:
+
+- **Comparison list** (no `?ids=`): the header "Comparison tool" link opens it. Products saved with "Add to comparison list" are grouped by condition, after GOV.UK "My schools list".
+  - The list takes products from **any condition** and has **no limit**.
+  - A product tagged with several conditions shows under each one.
+  - Each condition is its own page (`/compare?condition=copd`). The left contents list switches between them; an unknown or emptied condition shows the first one.
+  - Each page has checkboxes and **Compare selected products**. **Remove selected products** (Undo toast) appears only once a product is ticked.
+  - Compare needs 2–4 ticked products from that one condition, so products from different conditions can never be compared.
+- **Comparison** (`?ids=a,b&section=…`): the products come from the URL, not the list. The ids are cleaned with `sanitizeIdsForCompare` (one shared condition, at most 4).
+  - Fewer than 2 valid ids returns to the list.
+  - A shared link adds its products to the list without replacing it.
+
+The comparison view uses the GOV.UK "Find and compare schools" frame. One section shows at a time, chosen from the contents list with `?section=` (Back works; `?ids=` is kept):
 
 1. **Contents list** (one-third column) — the current section is plain bold text; the others are links.
-2. **Product summary** (default) — a boxed card (same style as Next steps) with the compared condition, Product | Supplier table with Remove per row, Clear all, then the "what it is" question tables.
+2. **Product summary** (default) — a boxed card (same style as Next steps) with the compared condition, a **Change products** link back to that condition in the list, a Product | Supplier table with Remove per row (removes from this comparison only), then the "what it is" question tables.
 3. **Narrative sections** — one per entry in `COMPARE_TABLE_SECTIONS` (`lib/compareNarrativeContent.ts`); the section name is the page H1. Each comparison question is its own two-column table with **products as rows** (Product | Answer).
 4. **Next steps** — boxed "Further information" card with product page and supplier per product.
 5. **Previous / Next** pagination under every section.
 
-Constraints unchanged: **up to four apps**, **same condition area** only (`CompareBasketProvider` + `sanitizeIdsForCompare`).
+Comparison constraints: **2–4 products**, **same condition area** only (`lib/compareConditions.ts`: `sanitizeIdsForCompare`, `groupByCondition`, `MIN_COMPARE`/`MAX_COMPARE`).
 
 > The row catalogue below predates the narrative content model and is kept for reference; the live rows are defined in `COMPARE_TABLE_SECTIONS`.
 
@@ -42,13 +54,20 @@ Helpers live in [`lib/compareFieldFormat.ts`](../lib/compareFieldFormat.ts). Emp
 
 ## Functional acceptance criteria
 
-- [ ] Empty basket shows the empty state with a link to `/catalogue` and no contents list.
-- [ ] With 1–4 apps selected, the contents list shows Product summary, every narrative section and Next steps; each link shows only that section, with its name as the H1.
+- [ ] An empty list shows the empty state with a link to `/catalogue` and no contents list.
+- [ ] "Add to comparison list" is never blocked, whatever the condition or the number of products already in the list.
+- [ ] The list groups products by condition in `conditions.json` order. The contents list shows "{Condition} ({n})"; the current condition is bold text and the others link to their own page. Only one condition shows at a time.
+- [ ] Remove selected products shows only while at least one product is ticked.
+- [ ] Ticking fewer than 2 or more than 4 products and choosing Compare shows an inline error.
+- [ ] Remove selected products removes them from the list, and the toast's Undo restores them.
+- [ ] Ticks are cleared when moving to another condition page.
+- [ ] `/compare?ids=` with products from different conditions keeps only those that share the first product's condition. If fewer than 2 remain, it shows the list.
+- [ ] With 2–4 products in a comparison, the contents list shows Product summary, every narrative section and Next steps; each link shows only that section, with its name as the H1.
 - [ ] `/compare` with no or an unknown `section` shows Product summary.
 - [ ] Previous / Next name the neighbouring sections; Product summary has no Previous and Next steps has no Next.
 - [ ] Back returns to the previous section.
 - [ ] Every comparison table is two columns (Product | Answer) with one row per selected product; no table scrolls horizontally at 375px.
-- [ ] Remove takes a product out of every table; Clear all shows the empty state.
+- [ ] Remove takes a product out of every table and leaves the list unchanged. Removing down to 1 product returns to the list. Change products links to that condition's page in the list.
 - [ ] Market-preview products show "Not held on the HealthStore" for commercial rows.
 
 ---

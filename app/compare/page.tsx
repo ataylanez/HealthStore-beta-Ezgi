@@ -1,15 +1,21 @@
 import { Suspense } from 'react'
 import { getAllApps } from '@/lib/data'
 import { resolveCompareSection } from '@/lib/compareNarrativeContent'
+import { formatConditionLabels } from '@/lib/compareConditions'
 import CompareClient from './CompareClient'
 
-/** Tab title names the section on view (?section=); Product summary when absent. */
+/** Without ?ids= the page is the comparison list (one condition per page); with them, the tab title names the section on view. */
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ section?: string | string[] }>
+  searchParams: Promise<{ section?: string | string[]; ids?: string | string[]; condition?: string | string[] }>
 }) {
-  const { section } = await searchParams
+  const { section, ids, condition } = await searchParams
+  if (!ids) {
+    const c = Array.isArray(condition) ? condition[0] : condition
+    const prefix = c ? `${formatConditionLabels([c])} — ` : ''
+    return { title: `${prefix}Your comparison list — Comparison tool — NHS HealthStore` }
+  }
   const active = resolveCompareSection(Array.isArray(section) ? section[0] : section)
   return { title: `${active.label} — Comparison tool — NHS HealthStore` }
 }

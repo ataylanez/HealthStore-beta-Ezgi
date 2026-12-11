@@ -72,12 +72,13 @@ function CompareProductsSection({
   apps,
   sharedTags,
   onRemove,
-  onClear,
+  changeHref,
 }: {
   apps: App[]
   sharedTags: string[]
   onRemove?: (id: string) => void
-  onClear?: () => void
+  /** Back to this condition in the comparison list, to choose other products. */
+  changeHref?: string
 }) {
   return (
     <div className="nhsuk-card hs-compare-further hs-compare-products">
@@ -90,10 +91,10 @@ function CompareProductsSection({
             <strong>Compared condition{sharedTags.length > 1 ? 's' : ''}:</strong>{' '}
             {sharedTags.length > 0 ? formatConditionLabels(sharedTags) : 'None'}
           </p>
-          {onClear ? (
-            <button type="button" onClick={onClear} className="hs-compare-clear-all min-h-[44px]">
-              Clear all
-            </button>
+          {changeHref ? (
+            <Link href={changeHref} className="nhsuk-link nhsuk-link--no-visited-state">
+              Change products<span className="nhsuk-u-visually-hidden"> in this comparison</span>
+            </Link>
           ) : null}
         </div>
         <table className="nhsuk-table">
@@ -213,20 +214,21 @@ export default function CompareNarrativeTables({
   selected,
   sharedTags,
   onRemove,
-  onClear,
+  changeHref,
 }: {
   /** Section to show — an id from COMPARE_NAV_ITEMS. */
   activeId: string
   selected: App[]
   sharedTags: string[]
+  /** Takes a product out of this comparison (it stays in the list). */
   onRemove?: (id: string) => void
-  onClear?: () => void
+  changeHref?: string
 }) {
   const tableSection = COMPARE_TABLE_SECTIONS.find((s) => s.id === activeId)
   return (
     <section id={activeId} aria-labelledby={COMPARE_SECTION_HEADING_ID} className="hs-compare-tables">
       {activeId === 'product-summary' ? (
-        <CompareProductsSection apps={selected} sharedTags={sharedTags} onRemove={onRemove} onClear={onClear} />
+        <CompareProductsSection apps={selected} sharedTags={sharedTags} onRemove={onRemove} changeHref={changeHref} />
       ) : null}
       {tableSection?.rows.map((row) => <CompareRowTable key={row.key} row={row} apps={selected} />)}
       {activeId === 'next-steps' ? <CompareNextSteps apps={selected} /> : null}
