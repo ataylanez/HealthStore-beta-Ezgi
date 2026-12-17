@@ -22,28 +22,32 @@
     <div class="ds-note">
       <strong>What changed.</strong> The &ldquo;decision workspace&rdquo; (task lens, differences-only toggle, collapsible attribute groups,
       horizontal scroll) was replaced by plain narrative tables in Round 9, and in Round 10 the page moved into the NHS 960px container with the intro in a two-thirds column.
+      Round 11 moved to the GOV.UK &ldquo;Find and compare schools&rdquo; frame: a contents list in a one-third column that shows one section at a time, and products as table <em>rows</em>, so the tool scales to more products without cramped columns.
       See <a href="/DS/archived.html">Archived</a>.
     </div>
 
     <h2>Anatomy</h2>
     <ol>
       <li><strong>Breadcrumb</strong> &mdash; Home / Comparison tool.</li>
-      <li><strong>Title and intro</strong> &mdash; <code>nhsuk-heading-xl</code> and an <code>nhsuk-body-l</code> paragraph in a <code>two-thirds</code> column explaining the four-product, same-condition rule.</li>
-      <li><strong>Toolbar</strong> &mdash; a <code>nhsuk-heading-xs</code> &ldquo;Compared condition: COPD&rdquo; line and a <strong>Clear all</strong> link-button (44px target).</li>
-      <li><strong>Narrative tables</strong> (<code>CompareNarrativeTables</code>) &mdash; six <code>nhsuk-table-responsive</code> tables with an <code>nhsuk-table__caption--m</code>: What it is &middot; Evidence and expected impact &middot; Assurance &middot; What it takes to work locally &middot; NHS experience &middot; Cost and commercial route. Products are columns (header shows name, supplier and a <strong>Remove</strong> button); dimensions are row headers.</li>
-      <li><strong>Empty state</strong> &mdash; a sentence and a &ldquo;Go to product catalogue&rdquo; link; no card or illustration.</li>
+      <li><strong>Contents list</strong> (<code>CompareContentsList</code>) &mdash; <code>nhsuk-contents-list</code> in a <code>one-third</code> column. Each item shows one section on its own, chosen with <code>?section=</code> on <code>/compare</code> (Back works and the link can be shared; <code>?ids=</code> is kept). The current section is plain bold text (<code>nhsuk-contents-list__current</code>, <code>aria-current="page"</code>), as on product pages. Stacks above the content on mobile. Items come from <code>COMPARE_NAV_ITEMS</code>, so a new section appears automatically.</li>
+      <li><strong>Title</strong> &mdash; <code>nhsuk-heading-xl</code> with a <code>nhsuk-caption-xl</code> &ldquo;Comparing your products&rdquo;; the H1 is the current section&rsquo;s name. Product summary also has an <code>nhsuk-body-l</code> intro.</li>
+      <li><strong>Sections</strong> (<code>CompareNarrativeTables</code>) &mdash; Product summary &middot; Evidence and expected impact &middot; Assurance &middot; What it takes to work locally &middot; NHS experience &middot; Cost and commercial route &middot; Next steps. Each comparison question is its own two-column table (<code>nhsuk-table__caption--s</code> names the question; products are row headers).</li>
+      <li><strong>Product summary</strong> &mdash; a boxed card in the Next steps style (grey &ldquo;Products you&rsquo;re comparing&rdquo; band) holding the &ldquo;Compared condition: COPD&rdquo; line, a Product | Supplier table with a <strong>Remove</strong> link-button per row and <strong>Clear all</strong> (44px target); below the card, Therapeutic type, What it does, Problem it addresses and Conditions and pathways.</li>
+      <li><strong>Next steps</strong> &mdash; a boxed card with a grey &ldquo;Further information&rdquo; band and, per product, a summary list: product page and supplier.</li>
+      <li><strong>Previous / Next</strong> &mdash; NHS Pagination (<code>components/Pagination.tsx</code>) under every section, naming the neighbouring sections.</li>
+      <li><strong>Empty state</strong> &mdash; a sentence and a &ldquo;Go to product catalogue&rdquo; link; no contents list, card or illustration.</li>
     </ol>
 
     <h2>Table treatment</h2>
-    <p>Below the tablet breakpoint the NHS responsive table stacks each cell with its column heading (<code>nhsuk-table-responsive__heading</code>) so nothing scrolls sideways. Cells that have no value say &ldquo;Check with supplier&rdquo; in secondary text rather than showing a dash. Links to the relevant product page sit in the cell where more detail exists.</p>
+    <p>Products are rows, so each table is always two columns (Product | Answer) and simply gets longer as products are added &mdash; nothing scrolls sideways and no responsive stacking is needed. The product column is a fixed 35% so answers line up from table to table. Cells that have no value say &ldquo;Not stated&rdquo; or &ldquo;Check with supplier&rdquo; in secondary text rather than showing a dash.</p>
     <div class="ds-example ds-example--surface">
       <table class="ds-table" style="margin:0">
-        <caption style="text-align:left;font-weight:600;font-size:1.25rem;padding:0 0 12px">Evidence and expected impact</caption>
-        <thead><tr><th style="width:18%"><span class="ds-u-sr">Dimension</span></th><th>Luscii<br><span style="font-weight:400;color:var(--text-secondary)">Luscii Healthtech</span></th><th>myCOPD<br><span style="font-weight:400;color:var(--text-secondary)">my mhealth</span></th></tr></thead>
+        <caption style="text-align:left;font-weight:600;font-size:1.1875rem;padding:0 0 12px">Indicative cost</caption>
+        <thead><tr><th><span class="ds-u-sr">Product</span></th><th><span class="ds-u-sr">Indicative cost</span></th></tr></thead>
         <tbody>
-          <tr><th scope="row">Evidence strength</th><td>Strong &mdash; RCT and NHS evaluations</td><td>Moderate &mdash; service evaluations</td></tr>
-          <tr><th scope="row">Expected impact</th><td>Fewer unplanned admissions</td><td>Improved self-management</td></tr>
-          <tr><th scope="row">Published studies</th><td><a href="#ds-main">See Luscii evidence</a></td><td><span style="color:var(--text-secondary)">Check with supplier</span></td></tr>
+          <tr><th scope="row" style="width:35%">Luscii</th><td>Per patient per year, tiered by volume</td></tr>
+          <tr><th scope="row" style="width:35%">myCOPD</th><td>Annual licence per patient</td></tr>
+          <tr><th scope="row" style="width:35%">Joint Academy</th><td><span style="color:var(--text-secondary)">Not stated</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -52,7 +56,7 @@
     <p>The entry point is the <a href="/DS/components/toggles.html">compare toggle</a> (<code>CompareToggleButton</code>): an NHS button with <code>aria-pressed</code> that reads <strong>Add to compare</strong> / <strong>Added</strong>. The header shows a count badge next to &ldquo;Comparison tool&rdquo; while the basket is non-empty. Adding a product from a different condition area, or a fifth product, shows a <a href="/DS/components/alerts.html">toast</a> explaining why it was blocked.</p>
 
     <h2>Loading state</h2>
-    <p><code>CompareSkeleton</code> holds the title, intro and first table shape while the basket hydrates.</p>
+    <p><code>CompareSkeleton</code> holds the contents list, title, intro and first table shape while the basket hydrates.</p>
 
     <h2>Components used</h2>
     <p>

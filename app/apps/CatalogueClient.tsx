@@ -5,7 +5,9 @@ import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { getConditionAreas, supervisionLabels, type App } from '@/lib/data'
 import { MaturityBadge, SupervisionBadge, ConditionTag } from '@/components/Badges'
-import { CompareToggleButton } from '@/components/CompareToggleButton'
+import ComparePanel from '@/components/compare/ComparePanel'
+import { useCompareSelection } from '@/components/CompareSelectionProvider'
+import { MAX_COMPARE } from '@/lib/compareConditions'
 import { X } from 'lucide-react'
 import { parseBrowseConditionParam } from '@/lib/catalogueSearch'
 import { PageBreadcrumb } from '@/components/PageBreadcrumb'
@@ -26,6 +28,50 @@ const conditionSections = conditionAreas
   }))
 
 function ProductCard({ app }: { app: App }) {
+const conditionOptions = [
+  { id: 'all', label: 'All conditions' },
+  ...conditionAreas
+    .filter(c => c.id !== 'pulmonary_rehab')
+    .map(c => ({
+      id: c.id,
+      label: c.id === 'copd' ? 'COPD and pulmonary rehab' : c.label,
+    })),
+]
+/**
+ * "Compare" checkbox on a card — only under a condition filter, so every
+ * product picked shares it. Disabled once MAX_COMPARE others are picked.
+ */
+function CompareCheckbox({ app, condition }: { app: App; condition: string }) {
+  const { hydrated, isSelected, isFull, toggle } = useCompareSelection()
+  const checked = hydrated && isSelected(condition, app.id)
+  const blocked = hydrated && !checked && isFull(condition)
+  const inputId = `compare-${app.id}`
+  return (
+    <div className="nhsuk-checkboxes nhsuk-checkboxes--small hs-card-compare">
+      <div className="nhsuk-checkboxes__item">
+        <input
+          id={inputId}
+          className="nhsuk-checkboxes__input"
+          type="checkbox"
+          checked={checked}
+          disabled={blocked}
+          onChange={() => toggle(condition, app.id)}
+          aria-describedby={blocked ? `${inputId}-hint` : undefined}
+        />
+        <label className="nhsuk-label nhsuk-checkboxes__label" htmlFor={inputId}>
+          Compare<span className="nhsuk-u-visually-hidden"> {app.app_name}</span>
+        </label>
+        {blocked ? (
+          <div className="nhsuk-hint nhsuk-checkboxes__hint" id={`${inputId}-hint`}>
+            You can compare up to {MAX_COMPARE} products
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function ProductCard({ app, condition }: { app: App; condition: string }) {
   const narrative = getProductNarrative(app.slug)
   const cardDescription = catalogueSummary(app, narrative)
   return (
@@ -64,14 +110,14 @@ function ProductCard({ app }: { app: App }) {
             )}
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <Link
               href={`/apps/${app.slug}`}
               className="nhsuk-button nhsuk-u-margin-bottom-0 inline-flex items-center justify-center gap-2 align-top no-underline max-sm:w-full"
             >
               View product details
             </Link>
-            <CompareToggleButton appId={app.id} solid />
+            {condition !== 'all' ? <CompareCheckbox app={app} condition={condition} /> : null}
           </div>
         </div>
       </article>
@@ -309,9 +355,15 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
                 </form>
               </div>
             </div>
+
+            <ComparePanel
+              condition={condition}
+              conditionLabel={conditionOptions.find(o => o.id === condition)?.label ?? ''}
+              allApps={apps}
+            />
           </div>
 
-          <div className="nhsuk-grid-column-two-thirds">
+          <div className="nhsuk-grid-column-two-thirds hs-catalogue-results">
             <p className="nhsuk-body-m" id={`${filterPanelId}-count`}>
               <strong>{resultText}</strong>
             </p>
@@ -383,6 +435,36 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
                 </section>
               )
             })}
+            {filteredSorted.length === 0 ? (
+              // [Provenance: NHS] Inset text for the empty state.
+              <div className="nhsuk-inset-text">
+                <span className="nhsuk-u-visually-hidden">Information: </span>
+                <p className="nhsuk-u-font-weight-bold nhsuk-u-margin-bottom-1">No apps match your filters</p>
+                <p className="nhsuk-u-margin-bottom-0">Try adjusting your filter criteria</p>
+              </div>
+            ) : (
+              <>
+                {onStore.length > 0 && (
+                  <ul className="nhsuk-list">
+                    {onStore.map((app) => (
+                      <ProductCard key={app.id} app={app} condition={condition} />
+                    ))}
+                  </ul>
+                )}
+                {notOnStore.length > 0 && (
+                  <section aria-labelledby="not-on-store-heading" className="nhsuk-u-margin-top-7">
+                    <h2 id="not-on-store-heading" className="nhsuk-heading-l">
+                      Not on the Commissioning Store
+                    </h2>
+                    <ul className="nhsuk-list">
+                      {notOnStore.map((app) => (
+                        <ProductCard key={app.id} app={app} condition={condition} />
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>

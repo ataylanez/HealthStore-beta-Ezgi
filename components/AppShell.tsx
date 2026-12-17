@@ -6,7 +6,7 @@ import { useState } from 'react'
 import type { App } from '@/lib/data'
 import Nav from './Nav'
 import BackToTop from './BackToTop'
-import { CompareBasketProvider } from './CompareBasketProvider'
+import { CompareSelectionProvider } from './CompareSelectionProvider'
 import { EoiProvider } from './EoiProvider'
 import { ToastProvider } from './ui/Toast'
 import ClearDataModal from './ClearDataModal'
@@ -57,7 +57,7 @@ export default function AppShell({
     <div className={`hs-app-shell${isSupplierPortal ? ' hs-supplier-portal' : ''}`}>
       <a href="#main-content" className="nhsuk-skip-link">Skip to main content</a>
       <ToastProvider>
-        <CompareBasketProvider allApps={allApps}>
+        <CompareSelectionProvider allApps={allApps}>
           <EoiProvider>
             <Nav
               commissioningContextLabel={icbSubheaderLabel}
@@ -76,7 +76,7 @@ export default function AppShell({
               <ClearDataModal open={showClearData} onClose={() => setShowClearData(false)} />
             )}
           </EoiProvider>
-        </CompareBasketProvider>
+        </CompareSelectionProvider>
       </ToastProvider>
       <BackToTop />
       <NhsFrontendInit />

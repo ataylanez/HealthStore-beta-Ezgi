@@ -18,7 +18,7 @@ import {
 } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useCompareBasket } from '@/components/CompareBasketProvider'
+import { useCompareSelection } from '@/components/CompareSelectionProvider'
 import {
   PORTAL_PATHS,
   PORTAL_SERVICE_NAME,
@@ -143,7 +143,9 @@ export default function Nav({
 }) {
   const path = usePathname() ?? ''
   const router = useRouter()
-  const { ids, count } = useCompareBasket()
+  const { latestCondition, selectionFor } = useCompareSelection()
+  /** Products picked for the condition compared most recently. */
+  const count = latestCondition ? selectionFor(latestCondition).length : 0
   const { signedIn: portalAccount, signOut: portalSignOut } = useSupplierPortal()
   const isPortal = isSupplierPortalPath(path)
   const menuId = useId()
@@ -156,8 +158,8 @@ export default function Nav({
   const [overflowIds, setOverflowIds] = useState<string[]>([])
   const [moreOpen, setMoreOpen] = useState(false)
 
-  const compareHref =
-    ids.length > 0 ? `/compare?ids=${ids.map(id => encodeURIComponent(id)).join(',')}` : '/compare'
+  /** Redirects to the catalogue's compare panel for the latest condition. */
+  const compareHref = '/compare'
 
   const commissionerEntries: NavEntry[] = [
     {

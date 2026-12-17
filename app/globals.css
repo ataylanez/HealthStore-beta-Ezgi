@@ -822,6 +822,8 @@
      "Filter" toggle at every width; closed by default. */
   .hs-filter-panel {
     margin-bottom: var(--space-5);
+    background: #fff;
+    border: 1px solid var(--border);
   }
   /* Condition anchor nav above the filter panel; sections it links to. */
   .hs-condition-nav {
@@ -836,6 +838,16 @@
     place-content: space-between;
     align-items: baseline;
     gap: var(--space-2);
+    background: var(--surface);
+    padding: var(--space-3);
+  }
+  .hs-filter-panel__title {
+    display: none;
+    margin: 0;
+  }
+  @media (min-width: 48.0625em) {
+    .hs-filter-panel__button { display: none; }
+    .hs-filter-panel__title { display: block; }
   }
   .hs-filter-panel__button {
     background: transparent;
@@ -871,17 +883,24 @@
     text-decoration-thickness: max(3px, 0.1875rem);
     text-underline-offset: 0.1578em;
   }
+  /* Border-top (not the header's border-bottom) so a collapsed panel on
+     small screens has no double line. */
   .hs-filter-panel__content {
     display: none;
-    background-color: var(--surface);
-    padding: 0 var(--space-3);
-    margin-top: var(--space-2);
+    padding: var(--space-2) var(--space-3) 0;
+    border-top: 1px solid var(--border);
   }
   .hs-filter-panel__content--open { display: block; }
   /* White control faces on the grey surface, matching GOV.UK's treatment. */
   .hs-filter-panel__content .nhsuk-checkboxes__label::before,
   .hs-filter-panel__content .nhsuk-radios__label::before {
     background-color: #fff;
+  @media (min-width: 48.0625em) {
+    .hs-filter-panel__content { display: block; }
+  }
+  /* Apply / Clear set apart from the last facet. */
+  .hs-filter-panel .hs-filter-panel__actions {
+    border-top: 1px solid var(--border);
   }
   .hs-filter-panel__actions {
     display: flex;
@@ -928,7 +947,7 @@
     cursor: pointer;
     color: var(--text-primary);
     list-style: none;
-    padding: 5px 0;
+    padding: var(--space-2) 0;
   }
   .hs-filter-section__summary::-webkit-details-marker,
   .hs-filter-section__summary::marker {
@@ -1226,36 +1245,35 @@ a.hs-snapshot-strip__segment--link {
 }
 
 /*
- * Comparison tool — NHS responsive tables (one per narrative section).
- * Layout, stacking and typography come from the official nhsuk-table-responsive
- * component (nhsuk-theme.generated.css); the overrides below are limited to
- * long-prose comparison cells, product column heads, and value colour.
- *
- * Product strip and section tables share the same colgroup (18% label + equal
- * product columns) and table-layout:fixed so logos line up with compare values.
+ * Comparison tool — side contents list (one section shown at a time, with
+ * Previous/Next) + products-as-rows tables (after GOV.UK "Find and compare schools"). Each comparison question is a
+ * small two-column NHS table (Product | Answer), so tables grow downwards as
+ * products are added and stay readable at phone width.
  */
-.hs-compare-tables .nhsuk-table,
-.hs-compare-tables .nhsuk-table-responsive {
-  table-layout: fixed;
-  width: 100%;
+.hs-compare-aside .nhsuk-contents-list { margin-bottom: var(--space-5); }
+@media (min-width: 48.0625em) {
+  .hs-compare-aside .nhsuk-contents-list { margin-bottom: 0; }
 }
+.hs-compare-pagination { margin-top: var(--space-6); }
+/* Product summary: the selected-products table and Clear all stand apart from the question tables. */
+.hs-compare-products { margin-bottom: var(--space-6); }
+/* H1 takes programmatic focus on section change — no visible focus ring for that. */
+.hs-compare-heading:focus { outline: none; }
 .hs-compare-tables .nhsuk-table th,
-.hs-compare-tables .nhsuk-table td,
-.hs-compare-tables .nhsuk-table-responsive th,
-.hs-compare-tables .nhsuk-table-responsive td {
+.hs-compare-tables .nhsuk-table td {
   vertical-align: top;
   overflow-wrap: break-word;
 }
-/* Dimension (row-label) column stays narrower than the product columns. */
-.hs-compare-tables .hs-compare-dimension-col {
-  width: 18%;
-  min-width: 130px;
+/* Product name column (row header) — fixed share so answers line up table to table. */
+.hs-compare-tables .nhsuk-table__body th[scope='row'] {
+  width: 35%;
+  color: var(--text-primary);
 }
-/* Section captions (table titles) are grey; Compared condition stays black in CompareClient. */
-.hs-compare-tables .nhsuk-table__caption {
-  color: var(--text-secondary);
-}
-/* NHS-style link-as-button (shared: compare Clear all, EOI journey Change links). */
+.hs-compare-tables .nhsuk-table__caption--s { color: var(--text-primary); }
+/* Pulled comparison values are grey; row labels stay black. */
+.hs-compare-tables .hs-compare-value { color: var(--text-secondary); }
+.hs-compare-tables .hs-compare-action { text-align: right; white-space: nowrap; }
+/* NHS-style link-as-button (shared: compare Remove / Clear all, EOI journey Change links). */
 .hs-link-button,
 .hs-compare-clear-all {
   border: none;
@@ -1279,129 +1297,98 @@ a.hs-snapshot-strip__segment--link {
   color: #212b32;
   text-decoration: none;
 }
-/* Product names live in the strip above; keep each table's col headers for
-   screen readers only so they don't leave an empty visual band. */
-.hs-compare-tables .nhsuk-table-responsive > .nhsuk-table__head {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  clip: rect(0 0 0 0) !important;
-  clip-path: inset(50%) !important;
-  border: 0 !important;
-  white-space: nowrap !important;
+/* Boxed card with a grey heading band — Next steps ("Further information")
+   and the products block at the top of Product summary. */
+.hs-compare-further { background: #fff; }
+.hs-compare-further__band {
+  background-color: #f0f4f5;
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
 }
-/* Row labels and titles stay black; pulled comparison values are grey. */
-.hs-compare-tables .nhsuk-table__header {
-  color: var(--text-primary);
-}
-.hs-compare-tables .hs-compare-value {
-  color: var(--text-secondary);
-}
-.hs-compare-product-head {
+.hs-compare-further__product + .hs-compare-further__product { margin-top: var(--space-5); }
+.hs-compare-further .nhsuk-summary-list { margin-bottom: 0; }
+/* Products card: Compared condition (left) and Clear all (right) share one line above the table. */
+.hs-compare-products__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  margin-bottom: var(--space-3);
 }
-@media (max-width: 639px) {
-  .hs-compare-toolbar {
-    justify-content: space-between;
-    width: 100%;
-  }
-  .hs-compare-clear-all {
-    margin-left: auto;
-    text-align: right;
-  }
-  .hs-compare-product-head {
-    width: 100%;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-  .hs-compare-product-head__remove {
-    margin-left: auto;
-    text-align: right;
-    flex-shrink: 0;
-  }
-}
-/* One step above body (16→19 / 19→22) — matches NHS heading-s scale. */
-.hs-compare-product-head__name {
-  font-size: 1.1875rem;
-  line-height: 1.42105;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-@media (min-width: 40.0625em) {
-  .hs-compare-product-head__name {
-    font-size: 1.375rem;
-    line-height: 1.36364;
-  }
-}
-.hs-compare-product-head__remove {
-  border: none;
-  background: none;
-  padding: 0;
-  font-size: var(--text-caption);
-  font-weight: 400;
-  color: var(--nhs-blue);
-  text-decoration: underline;
-  cursor: pointer;
-}
-.hs-compare-product-head__remove:hover {
-  text-decoration: none;
-}
-.hs-compare-product-page-link {
-  color: var(--nhs-blue);
-  text-decoration: none;
-  font-weight: 600;
-}
-.hs-compare-product-page-link:hover {
-  text-decoration: underline;
-}
-.hs-compare-product-page-link:visited {
-  color: var(--nhs-blue);
-}
-@media (max-width: 48.0525em) {
-  /* Stacked (mobile) blocks: long narrative values read left-aligned under the
-     repeated product-name heading, rather than the NHS default right-aligned
-     key/value pairs designed for short numeric data. */
-  .hs-compare-tables .nhsuk-table,
-  .hs-compare-tables .nhsuk-table-responsive {
-    table-layout: auto;
-  }
-  .hs-compare-tables .hs-compare-dimension-col {
-    width: auto;
-    min-width: 0;
-  }
-  /* Fixed desktop columns (18% label + equal product cols) were keeping
-     stacked cells at ~half width. Stretch each block to the page. */
-  .hs-compare-tables .nhsuk-table-responsive .nhsuk-table__body .nhsuk-table__row,
-  .hs-compare-tables .nhsuk-table-responsive .nhsuk-table__body .nhsuk-table__row th,
-  .hs-compare-tables .nhsuk-table-responsive .nhsuk-table__body .nhsuk-table__row td {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    text-align: left;
-  }
-  .hs-compare-tables .nhsuk-table-responsive .nhsuk-table__body .nhsuk-table__row th {
-    font-weight: 600;
-  }
-  .hs-compare-tables .nhsuk-table-responsive__heading {
-    display: block;
-    padding-right: 0;
-    color: var(--text-muted);
-  }
-}
+.hs-compare-products .nhsuk-table { margin-bottom: 0; }
 
-@media (max-width: 639px) {
-  /* Product page links already include the app name — drop the stacked title. */
-  .hs-compare-row--product-page .nhsuk-table-responsive__heading {
-    display: none;
+/* Comparison list (/compare without ?ids=) — one condition per page
+   (?condition=), after GOV.UK "My schools list". */
+/* Compare panel — under the catalogue filters (components/compare/ComparePanel.tsx).
+   Same grey surface and link-buttons as the filter panel. */
+.hs-compare-panel {
+  margin-bottom: var(--space-5);
+  background: #fff;
+  border: 1px solid var(--border);
+}
+.hs-compare-panel__title {
+  margin: 0;
+  background: var(--surface);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.hs-compare-panel__content { padding: var(--space-3); }
+.hs-compare-panel__count { margin-bottom: var(--space-2); }
+.hs-compare-panel__list { margin-bottom: var(--space-2); }
+.hs-compare-panel__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0;
+}
+.hs-compare-panel .hs-filter-panel__actions { padding: var(--space-3) 0 0; }
+
+/* "Compare" checkbox on a catalogue card. */
+.hs-card-compare { margin-bottom: 0; }
+.hs-card-compare .nhsuk-checkboxes__item { margin-bottom: 0; }
+
+/* Small screens: the left column stacks above the results, so the panel
+   becomes a bar fixed to the bottom of the screen (NHS grid breakpoint). */
+.hs-compare-bar { display: none; }
+@media (max-width: 48.0525em) {
+  .hs-compare-panel:has(+ .hs-compare-bar) { display: none; }
+  .hs-compare-bar {
+    display: block;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    background: #fff;
+    border-top: 4px solid var(--nhs-blue);
+    box-shadow: 0 -2px 8px rgba(33, 43, 50, 0.15);
+    padding: var(--space-3) var(--space-4);
   }
+  .hs-compare-bar__panel {
+    max-height: 50vh;
+    overflow-y: auto;
+    padding-bottom: var(--space-3);
+  }
+  .hs-compare-bar__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .hs-compare-bar__toggle {
+    background: none;
+    border: 0;
+    padding: 5px 0;
+    cursor: pointer;
+    color: var(--nhs-blue);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.1578em;
+  }
+  /* Keep the last card clear of the bar. */
+  body:has(.hs-compare-bar) .hs-catalogue-results { padding-bottom: 7rem; }
 }
 
 /* PDP tabs now use the official nhsuk-frontend Tabs CSS (nhs cascade layer);

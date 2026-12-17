@@ -2,13 +2,31 @@
 
 ## Overview
 
-The `/compare` route implements a **hybrid layout**:
+Products are picked for comparison in the **compare panel** on the catalogue (`/catalogue/digital-therapeutics`), under the filters. `/compare?ids=…` shows the comparison.
 
-1. **Summary strip** — Logo, app name, supplier, and condition tags per selected app.
-2. **Grouped comparison matrix** — Three sections with sticky row-label column on wide screens; sticky header row with app names.
-3. **Evidence & procurement footer** — Short **first-block clinical evidence excerpt** per app (from `evidence_summary`) plus links to the full PDP for evidence, DTAC, and pricing caveats.
+- **Compare panel** (`components/compare/ComparePanel.tsx`, state in `lib/compareSelection.ts`):
+  - Comparing needs a **condition filter**. With "All conditions" the cards have no compare control and the panel says to choose a condition.
+  - Under a condition, each card has a **Compare** checkbox. Up to **3** products; once 3 are picked the other checkboxes are disabled with the hint "You can compare up to 3 products".
+  - Pulmonary rehab counts as COPD, as in the condition filter.
+  - The panel lists the picked products (Remove each), **Compare products** once 2 or more are picked, and **Clear selection** (Undo toast).
+  - The selection is kept **per condition** in localStorage: changing the filter and coming back keeps the picks.
+  - Below the NHS grid breakpoint the panel becomes a **bar fixed to the bottom** of the screen once a product is picked ("Compare n of 3" + Compare products); the toggle shows the picked products.
+- **Product page**: "Compare with other {Condition} products" picks the product for its first condition and opens the catalogue filtered to it.
+- **`/compare` without `?ids=`** redirects to the catalogue, filtered to the condition picked from most recently. The nav "Comparison tool" count is that condition's selection.
+- **Comparison** (`?ids=a,b&section=…`): the ids are cleaned with `sanitizeIdsForCompare` (one shared condition, at most 3). They become that condition's selection, so a shared link and **Change products** open the catalogue with them ticked.
+  - Fewer than 2 valid ids returns to the catalogue.
 
-Constraints unchanged: **up to four apps**, **same condition area** only (`CompareBasketProvider` + `sanitizeIdsForCompare`).
+The comparison view uses the GOV.UK "Find and compare schools" frame. One section shows at a time, chosen from the contents list with `?section=` (Back works; `?ids=` is kept):
+
+1. **Contents list** (one-third column) — the current section is plain bold text; the others are links.
+2. **Product summary** (default) — a boxed card (same style as Next steps) with the compared condition, a **Change products** link back to the catalogue filtered to that condition, a Product | Supplier table with Remove per row (also removes it from the selection), then the "what it is" question tables.
+3. **Narrative sections** — one per entry in `COMPARE_TABLE_SECTIONS` (`lib/compareNarrativeContent.ts`); the section name is the page H1. Each comparison question is its own two-column table with **products as rows** (Product | Answer).
+4. **Next steps** — boxed "Further information" card with product page and supplier per product.
+5. **Previous / Next** pagination under every section.
+
+Comparison constraints: **2–3 products**, **same condition area** only (`lib/compareConditions.ts`: `sanitizeIdsForCompare`, `MIN_COMPARE`/`MAX_COMPARE`).
+
+> The row catalogue below predates the narrative content model and is kept for reference; the live rows are defined in `COMPARE_TABLE_SECTIONS`.
 
 ---
 
@@ -38,20 +56,28 @@ Helpers live in [`lib/compareFieldFormat.ts`](../lib/compareFieldFormat.ts). Emp
 
 ## Functional acceptance criteria
 
-- [ ] Empty basket shows empty state with CTA to `/apps/condition-catalogue`.
-- [ ] With 1–4 apps selected, summary strip shows each app’s logo, name, supplier, and condition tag pills.
-- [ ] Comparison table lists **all rows** above under the correct **section headers**: Clinical context; Adoption & assurance; Commercial & delivery.
-- [ ] Horizontal scroll appears below `min-width` breakpoint without clipping sticky first column.
-- [ ] Sticky header row shows app name + supplier under each column (desktop).
-- [ ] Each row renders per-cell content without throwing when optional JSON fields are missing (`context_of_use`, `technical_integrations`, etc.).
-- [ ] “Evidence and procurement detail” section shows a **truncated clinical evidence excerpt** per selected app and **View full evidence on product page** links.
+- [ ] With "All conditions" applied, cards have no Compare checkbox and the panel asks for a condition.
+- [ ] Under a condition, ticking Compare adds the product to the panel; a 4th checkbox is disabled with its hint.
+- [ ] Compare products shows only with 2 or 3 picked; otherwise the panel says to select at least 2.
+- [ ] Clear selection empties that condition only; the toast's Undo restores it.
+- [ ] Switching condition shows that condition's own selection; switching back keeps the earlier picks.
+- [ ] At 375px the bottom bar appears after the first pick and the last card is not hidden behind it.
+- [ ] `/compare?ids=` with products from different conditions keeps only those that share the first product's condition, at most 3. If fewer than 2 remain, it goes to the catalogue.
+- [ ] `/compare` with no ids goes to the catalogue filtered to the latest condition picked from.
+- [ ] With 2–3 products in a comparison, the contents list shows Product summary, every narrative section and Next steps; each link shows only that section, with its name as the H1.
+- [ ] `/compare` with no or an unknown `section` shows Product summary.
+- [ ] Previous / Next name the neighbouring sections; Product summary has no Previous and Next steps has no Next.
+- [ ] Back returns to the previous section.
+- [ ] Every comparison table is two columns (Product | Answer) with one row per selected product; no table scrolls horizontally at 375px.
+- [ ] Remove takes a product out of every table and out of the selection. Removing down to 1 product returns to the catalogue. Change products opens the catalogue filtered to that condition with the products ticked.
+- [ ] Market-preview products show "Not held on the HealthStore" for commercial rows.
 
 ---
 
 ## Accessibility & content
 
 - [ ] `<caption>` describes the table purpose (screen readers).
-- [ ] Section bands use semantic `<section>` with `aria-labelledby` for the evidence footer.
+- [ ] Every section is a `<section>` with `aria-labelledby` pointing at its H2; product names are `th scope="row"`.
 - [ ] Remove buttons retain `aria-label` including app name.
 
 ---
@@ -73,5 +99,8 @@ Apps without `context_of_use`, `technical_integrations`, or `evidence_summary` w
 
 | File | Role |
 |------|------|
-| [`app/compare/CompareClient.tsx`](../app/compare/CompareClient.tsx) | UI structure, grouped rows, summary + footer |
+| [`app/compare/CompareClient.tsx`](../app/compare/CompareClient.tsx) | Page frame: contents list + two-thirds column |
+| [`components/compare/CompareNarrativeTables.tsx`](../components/compare/CompareNarrativeTables.tsx) | Your products, per-question tables, Next steps |
+| [`components/compare/CompareContentsList.tsx`](../components/compare/CompareContentsList.tsx) | In-page contents list with current-section highlight |
+| [`lib/compareNarrativeContent.ts`](../lib/compareNarrativeContent.ts) | Sections, rows and nav items |
 | [`lib/compareFieldFormat.ts`](../lib/compareFieldFormat.ts) | Formatting, truncation, fallbacks |

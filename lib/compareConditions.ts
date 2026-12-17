@@ -5,8 +5,18 @@ const CONDITION_LABEL = new Map(
   (conditionsJson as { id: string; label: string }[]).map(c => [c.id, c.label]),
 )
 
+/**
+ * The condition a tag is compared under. Pulmonary rehab is merged into COPD,
+ * as in the catalogue's condition filter (lib/catalogueSearch.ts).
+ */
+export function compareConditionKey(tag: string): string {
+  return tag === 'pulmonary_rehab' ? 'copd' : tag
+}
+
+/** An app's conditions for comparison: merged keys, no duplicates. */
 export function appConditionTags(app: App): string[] {
-  return Array.isArray(app.condition_tags) ? app.condition_tags : []
+  const tags: string[] = Array.isArray(app.condition_tags) ? app.condition_tags : []
+  return [...new Set(tags.map(compareConditionKey))]
 }
 
 /** Tags common to every app in the list (non-empty ⇒ valid same-condition comparison). */
@@ -28,7 +38,8 @@ export function canAddToSelection(selectedApps: App[], candidate: App): boolean 
 export function sanitizeIdsForCompare(ids: string[], allApps: App[]): string[] {
   const out: string[] = []
   for (const id of ids) {
-    if (out.length >= 4) break
+    if (out.length >= MAX_COMPARE) break
+    if (out.includes(id)) continue
     const app = allApps.find(a => a.id === id)
     if (!app) continue
     if (out.length === 0) {
@@ -44,3 +55,8 @@ export function sanitizeIdsForCompare(ids: string[], allApps: App[]): string[] {
 export function formatConditionLabels(tagIds: string[]): string {
   return tagIds.map(id => CONDITION_LABEL.get(id) ?? id).join(', ')
 }
+
+/** Most products a single comparison can hold. */
+export const MAX_COMPARE = 3
+/** Fewest products that make a comparison. */
+export const MIN_COMPARE = 2
