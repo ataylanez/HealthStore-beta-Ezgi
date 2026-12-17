@@ -822,6 +822,8 @@
      "Filter" toggle on small screens; always open from tablet. */
   .hs-filter-panel {
     margin-bottom: var(--space-5);
+    background: #fff;
+    border: 1px solid var(--border);
   }
   .hs-filter-panel__header {
     display: flex;
@@ -829,10 +831,12 @@
     place-content: space-between;
     align-items: baseline;
     gap: var(--space-2);
+    background: var(--surface);
+    padding: var(--space-3);
   }
   .hs-filter-panel__title {
     display: none;
-    margin: 0 0 var(--space-3);
+    margin: 0;
   }
   @media (min-width: 48.0625em) {
     .hs-filter-panel__button { display: none; }
@@ -872,20 +876,20 @@
     text-decoration-thickness: max(3px, 0.1875rem);
     text-underline-offset: 0.1578em;
   }
+  /* Border-top (not the header's border-bottom) so a collapsed panel on
+     small screens has no double line. */
   .hs-filter-panel__content {
     display: none;
-    background-color: var(--surface);
-    padding: 0 var(--space-3);
-    margin-top: var(--space-2);
+    padding: var(--space-2) var(--space-3) 0;
+    border-top: 1px solid var(--border);
   }
   .hs-filter-panel__content--open { display: block; }
   @media (min-width: 48.0625em) {
-    .hs-filter-panel__content { display: block; margin-top: 0; }
+    .hs-filter-panel__content { display: block; }
   }
-  /* White control faces on the grey surface, matching GOV.UK's treatment. */
-  .hs-filter-panel__content .nhsuk-checkboxes__label::before,
-  .hs-filter-panel__content .nhsuk-radios__label::before {
-    background-color: #fff;
+  /* Apply / Clear set apart from the last facet. */
+  .hs-filter-panel .hs-filter-panel__actions {
+    border-top: 1px solid var(--border);
   }
   .hs-filter-panel__actions {
     display: flex;
@@ -932,7 +936,7 @@
     cursor: pointer;
     color: var(--text-primary);
     list-style: none;
-    padding: 5px 0;
+    padding: var(--space-2) 0;
   }
   .hs-filter-section__summary::-webkit-details-marker,
   .hs-filter-section__summary::marker {
@@ -1305,20 +1309,76 @@ a.hs-snapshot-strip__segment--link {
 
 /* Comparison list (/compare without ?ids=) — one condition per page
    (?condition=), after GOV.UK "My schools list". */
-.hs-compare-list .nhsuk-form-group { margin-bottom: var(--space-4); }
-/* Divider under each product, as in the reference. The row wraps the NHS
-   checkbox item so the item keeps its 40px left padding for the box. */
-.hs-compare-list__row {
-  padding: var(--space-3) 0;
+/* Compare panel — under the catalogue filters (components/compare/ComparePanel.tsx).
+   Same grey surface and link-buttons as the filter panel. */
+.hs-compare-panel {
+  margin-bottom: var(--space-5);
+  background: #fff;
+  border: 1px solid var(--border);
+}
+.hs-compare-panel__title {
+  margin: 0;
+  background: var(--surface);
+  padding: var(--space-3);
   border-bottom: 1px solid var(--border);
 }
-.hs-compare-list__row .nhsuk-checkboxes__item { margin-bottom: 0; }
-.hs-compare-list__actions {
+.hs-compare-panel__content { padding: var(--space-3); }
+.hs-compare-panel__count { margin-bottom: var(--space-2); }
+.hs-compare-panel__list { margin-bottom: var(--space-2); }
+.hs-compare-panel__item {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0;
 }
-.hs-compare-list__actions .nhsuk-button { margin-bottom: var(--space-4); }
+.hs-compare-panel .hs-filter-panel__actions { padding: var(--space-3) 0 0; }
+
+/* "Compare" checkbox on a catalogue card. */
+.hs-card-compare { margin-bottom: 0; }
+.hs-card-compare .nhsuk-checkboxes__item { margin-bottom: 0; }
+
+/* Small screens: the left column stacks above the results, so the panel
+   becomes a bar fixed to the bottom of the screen (NHS grid breakpoint). */
+.hs-compare-bar { display: none; }
+@media (max-width: 48.0525em) {
+  .hs-compare-panel:has(+ .hs-compare-bar) { display: none; }
+  .hs-compare-bar {
+    display: block;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    background: #fff;
+    border-top: 4px solid var(--nhs-blue);
+    box-shadow: 0 -2px 8px rgba(33, 43, 50, 0.15);
+    padding: var(--space-3) var(--space-4);
+  }
+  .hs-compare-bar__panel {
+    max-height: 50vh;
+    overflow-y: auto;
+    padding-bottom: var(--space-3);
+  }
+  .hs-compare-bar__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .hs-compare-bar__toggle {
+    background: none;
+    border: 0;
+    padding: 5px 0;
+    cursor: pointer;
+    color: var(--nhs-blue);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.1578em;
+  }
+  /* Keep the last card clear of the bar. */
+  body:has(.hs-compare-bar) .hs-catalogue-results { padding-bottom: 7rem; }
+}
 
 /* PDP tabs now use the official nhsuk-frontend Tabs CSS (nhs cascade layer);
    the hand-rolled overrides were removed in the NHS DS migration. */

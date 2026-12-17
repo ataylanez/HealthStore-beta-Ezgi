@@ -5,8 +5,18 @@ const CONDITION_LABEL = new Map(
   (conditionsJson as { id: string; label: string }[]).map(c => [c.id, c.label]),
 )
 
+/**
+ * The condition a tag is compared under. Pulmonary rehab is merged into COPD,
+ * as in the catalogue's condition filter (lib/catalogueSearch.ts).
+ */
+export function compareConditionKey(tag: string): string {
+  return tag === 'pulmonary_rehab' ? 'copd' : tag
+}
+
+/** An app's conditions for comparison: merged keys, no duplicates. */
 export function appConditionTags(app: App): string[] {
-  return Array.isArray(app.condition_tags) ? app.condition_tags : []
+  const tags: string[] = Array.isArray(app.condition_tags) ? app.condition_tags : []
+  return [...new Set(tags.map(compareConditionKey))]
 }
 
 /** Tags common to every app in the list (non-empty ⇒ valid same-condition comparison). */
@@ -29,6 +39,7 @@ export function sanitizeIdsForCompare(ids: string[], allApps: App[]): string[] {
   const out: string[] = []
   for (const id of ids) {
     if (out.length >= MAX_COMPARE) break
+    if (out.includes(id)) continue
     const app = allApps.find(a => a.id === id)
     if (!app) continue
     if (out.length === 0) {
@@ -46,48 +57,6 @@ export function formatConditionLabels(tagIds: string[]): string {
 }
 
 /** Most products a single comparison can hold. */
-export const MAX_COMPARE = 4
+export const MAX_COMPARE = 3
 /** Fewest products that make a comparison. */
 export const MIN_COMPARE = 2
-
-/**
- * The comparison list (basket) holds products from any condition, with no
- * limit. Keep order; drop unknown ids and duplicates.
- */
-export function sanitizeListIds(ids: string[], allApps: App[]): string[] {
-  const known = new Set(allApps.map(a => a.id))
-  const out: string[] = []
-  for (const id of ids) {
-    if (known.has(id) && !out.includes(id)) out.push(id)
-  }
-  return out
-}
-
-export type ConditionGroup = { id: string; label: string; apps: App[] }
-
-const CONDITION_ORDER = new Map(
-  (conditionsJson as { id: string }[]).map((c, i) => [c.id, i]),
-)
-
-/**
- * Group products by condition for the comparison list. A product with several
- * condition tags appears under each of them. Groups follow the order of
- * conditions.json (unknown tags last); empty conditions are left out.
- */
-export function groupByCondition(apps: App[]): ConditionGroup[] {
-  const groups = new Map<string, App[]>()
-  for (const app of apps) {
-    for (const tag of appConditionTags(app)) {
-      const list = groups.get(tag) ?? []
-      if (!list.includes(app)) list.push(app)
-      groups.set(tag, list)
-    }
-  }
-  return [...groups.entries()]
-    .sort(
-      ([a], [b]) =>
-        (CONDITION_ORDER.get(a) ?? Number.MAX_SAFE_INTEGER) -
-        (CONDITION_ORDER.get(b) ?? Number.MAX_SAFE_INTEGER),
-    )
-    .map(([id, list]) => ({ id, label: CONDITION_LABEL.get(id) ?? id, apps: list }))
-}

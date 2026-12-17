@@ -2,29 +2,36 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { App } from '@/lib/data'
-import { useCompareBasket } from '@/components/CompareBasketProvider'
+import { useCompareSelection } from '@/components/CompareSelectionProvider'
 import { MIN_COMPARE, sanitizeIdsForCompare, sharedConditionTags } from '@/lib/compareConditions'
+import { catalogueConditionHref, comparisonHref } from '@/lib/compareSelection'
+import { isVisibleCondition } from '@/lib/visibleConditions'
 import { COMPARE_NAV_ITEMS, resolveCompareSection } from '@/lib/compareNarrativeContent'
 import { PageBreadcrumb } from '@/components/PageBreadcrumb'
 import CompareNarrativeTables, { COMPARE_SECTION_HEADING_ID } from '@/components/compare/CompareNarrativeTables'
 import CompareContentsList from '@/components/compare/CompareContentsList'
 import { Pagination } from '@/components/Pagination'
-import CompareListView, { conditionListHref } from '@/components/compare/CompareListView'
 
 type Props = { allApps: App[] }
 
 /**
- * /compare — without ?ids= it is the comparison list, one condition per page
- * (?condition=); with ?ids= it is the comparison of those products.
+ * /compare?ids= is the comparison of those products. Products are picked in
+ * the catalogue's compare panel, so /compare on its own goes there, to the
+ * condition picked from most recently.
  */
 export default function CompareClient({ allApps }: Props) {
   const searchParams = useSearchParams()
   const idsParam = searchParams?.get('ids') ?? ''
-  return idsParam ? (
-    <CompareView allApps={allApps} idsParam={idsParam} />
-  ) : (
-    <CompareListView allApps={allApps} conditionParam={searchParams?.get('condition') ?? ''} />
-  )
+  return idsParam ? <CompareView allApps={allApps} idsParam={idsParam} /> : <ToCatalogue />
+}
+
+function ToCatalogue() {
+  const router = useRouter()
+  const { hydrated, latestCondition } = useCompareSelection()
+  useEffect(() => {
+    if (hydrated) router.replace(catalogueConditionHref(latestCondition))
+  }, [hydrated, latestCondition, router])
+  return null
 }
 
 /**
@@ -38,13 +45,13 @@ export default function CompareClient({ allApps }: Props) {
 function CompareView({ allApps, idsParam }: Props & { idsParam: string }) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { add } = useCompareBasket()
+  const { replace } = useCompareSelection()
 
   const urlIds = useMemo(
     () => idsParam.split(',').map((s) => s.trim()).filter(Boolean),
     [idsParam],
   )
-  // Only products that share one condition, at most four.
+  // Only products that share one condition, at most three.
   const compareIds = useMemo(() => sanitizeIdsForCompare(urlIds, allApps), [urlIds, allApps])
   const selected = useMemo(
     () => compareIds.map((id) => allApps.find((a) => a.id === id)).filter(Boolean) as App[],
@@ -52,14 +59,21 @@ function CompareView({ allApps, idsParam }: Props & { idsParam: string }) {
   )
   const sharedTags = useMemo(() => sharedConditionTags(selected), [selected])
   const tooFew = selected.length < MIN_COMPARE
+  // The catalogue condition these products are compared under.
+  const condition = sharedTags.find(isVisibleCondition) ?? null
+  const changeHref = catalogueConditionHref(condition)
 
-  // A shared link adds its products to the list, without replacing it.
-  // Fewer than two comparable products is not a comparison: go to the list.
+  // The products on view become that condition's selection, so Change
+  // products (and a shared link) opens the catalogue with them ticked.
+  // Fewer than two comparable products is not a comparison: go to the catalogue.
   useEffect(() => {
-    if (compareIds.length > 0) add(compareIds)
-    if (tooFew) router.replace('/compare')
+    if (tooFew) {
+      router.replace(changeHref)
+      return
+    }
+    if (condition) replace(condition, compareIds)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compareIds.join(','), tooFew])
+  }, [compareIds.join(','), tooFew, condition])
 
   const active = resolveCompareSection(searchParams?.get('section'))
   const activeIndex = COMPARE_NAV_ITEMS.findIndex((item) => item.id === active.id)
@@ -67,17 +81,15 @@ function CompareView({ allApps, idsParam }: Props & { idsParam: string }) {
   const nextItem = COMPARE_NAV_ITEMS[activeIndex + 1]
 
   /** Section link — keeps ?ids= so a shared comparison stays shareable. */
-  const hrefFor = (ids: string[], section: string) =>
-    `/compare?ids=${ids.map(encodeURIComponent).join(',')}&section=${encodeURIComponent(section)}`
-  const sectionHref = (id: string) => hrefFor(compareIds, id)
+  const sectionHref = (id: string) => comparisonHref(compareIds, id)
 
-  /** Take a product out of this comparison only; it stays in the list. */
+  /** Take a product out of this comparison (and so out of the selection). */
   const removeFromComparison = (id: string) => {
     const next = compareIds.filter((x) => x !== id)
+    if (condition) replace(condition, next)
     if (next.length < MIN_COMPARE) router.push(changeHref)
-    else router.push(hrefFor(next, active.id))
+    else router.push(comparisonHref(next, active.id))
   }
-  const changeHref = sharedTags[0] ? conditionListHref(sharedTags[0]) : '/compare'
 
   // Switching section keeps the same route, so Next won't reset the scroll.
   // Start the new section at the top and move focus to its H1 so screen

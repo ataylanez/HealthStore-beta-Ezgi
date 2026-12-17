@@ -106,6 +106,7 @@ export default async function AppPage({
               )}
               <CompareToggleButton
                 appId={app.id}
+                conditionTags={app.condition_tags ?? []}
                 solid
               />
             </div>
