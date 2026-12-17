@@ -1,8 +1,8 @@
 'use client'
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { getConditionAreas, supervisionLabels, type App } from '@/lib/data'
 import { MaturityBadge, SupervisionBadge, ConditionTag } from '@/components/Badges'
 import ComparePanel from '@/components/compare/ComparePanel'
@@ -18,13 +18,12 @@ import { isMarketPreview } from '@/lib/marketPreview'
 const supervisionOptions = Object.entries(supervisionLabels).map(([id, label]) => ({ id, label }))
 
 const conditionAreas = getConditionAreas()
-/** Condition sections, in conditions.json order. Pulmonary rehab is folded into COPD. */
+/** Condition pages, in conditions.json order. Pulmonary rehab is folded into COPD. */
 const conditionSections = conditionAreas
   .filter(c => c.id !== 'pulmonary_rehab')
   .map(c => ({
     id: c.id,
     label: c.id === 'copd' ? 'COPD and pulmonary rehab' : c.label,
-    anchor: `condition-${c.id}`,
   }))
 
 /**
@@ -165,6 +164,7 @@ function FilterPill({ label, onRemove }: { label: string; onRemove: () => void }
 
 export default function CatalogueClient({ apps }: { apps: App[] }) {
   const searchParams = useSearchParams()
+  const pathname = usePathname()
   const filterPanelId = useId()
 
   /** Applied supervision filter — drives the result list. */
@@ -181,17 +181,11 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
 
   const liveRegion = useRef<HTMLDivElement>(null)
 
-  /** The compare panel follows the condition the user most recently picked products from. */
-  const { latestCondition } = useCompareSelection()
-  const compareCondition = latestCondition ?? 'all'
-  const compareConditionLabel = conditionSections.find(c => c.id === compareCondition)?.label ?? ''
-
-  /** Legacy `?condition=` links: jump to that condition's section. */
-  useEffect(() => {
-    const c = parseBrowseConditionParam(searchParams.get('condition'))
-    if (c === 'all') return
-    document.getElementById(`condition-${c}`)?.scrollIntoView()
-  }, [searchParams])
+  /**
+   * The selected page: 'all' (All products) or a condition id. Held in the URL
+   * (`?condition=`) so each page has its own address and Back works.
+   */
+  const condition = parseBrowseConditionParam(searchParams.get('condition'))
 
   const toggleDraftSupervision = (id: string) => {
     setDraftSupervision(prev => (prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]))
@@ -228,31 +222,39 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
   }))
 
   /**
-   * One section per condition. Conditions with products come first; the order is
-   * based on all apps (not the filtered ones) so sections don't jump when filtering.
+   * Left-hand page list: All products, then one page per condition. Conditions
+   * with products come first (based on all apps, so the order never changes).
    */
-  const sections = useMemo(() => {
-    const built = conditionSections.map(c => {
-      const all = apps.filter(app => appMatchesCondition(app, c.id))
-      const matching = all
-        .filter(app => supervision.length === 0 || supervision.includes(app.supervision_model))
-        .sort((a, b) => a.app_name.localeCompare(b.app_name))
-      return {
-        ...c,
-        hasProducts: all.length > 0,
-        onStore: matching.filter(app => !isMarketPreview(app)),
-        notOnStore: matching.filter(app => isMarketPreview(app)),
-      }
-    })
-    return [...built.filter(s => s.hasProducts), ...built.filter(s => !s.hasProducts)]
-  }, [apps, supervision])
+  const pages = useMemo(() => {
+    const withCount = conditionSections.map(c => ({
+      ...c,
+      hasProducts: apps.some(app => appMatchesCondition(app, c.id)),
+    }))
+    return [
+      { id: 'all', label: 'All products', hasProducts: apps.length > 0 },
+      ...withCount.filter(c => c.hasProducts),
+      ...withCount.filter(c => !c.hasProducts),
+    ]
+  }, [apps])
+  const page = pages.find(p => p.id === condition) ?? pages[0]
 
-  const resultCount = useMemo(
-    () => apps.filter(app => supervision.length === 0 || supervision.includes(app.supervision_model)).length,
-    [apps, supervision],
+  /** Products on the selected page, after the supervision filter, A–Z. */
+  const matching = useMemo(
+    () =>
+      apps
+        .filter(app => appMatchesCondition(app, condition))
+        .filter(app => supervision.length === 0 || supervision.includes(app.supervision_model))
+        .sort((a, b) => a.app_name.localeCompare(b.app_name)),
+    [apps, condition, supervision],
   )
+  const onStore = matching.filter(app => !isMarketPreview(app))
+  const notOnStore = matching.filter(app => isMarketPreview(app))
+
+  const resultCount = matching.length
   const resultText = `${resultCount.toLocaleString()} ${resultCount === 1 ? 'product' : 'products'}`
-  const resultSummary = `Showing ${resultCount} of ${apps.length} products`
+  const resultSummary = `${page.label}: ${resultText}`
+
+  const pageHref = (id: string) => (id === 'all' ? pathname : `${pathname}?condition=${encodeURIComponent(id)}`)
 
   return (
     <div className="nhsuk-width-container">
@@ -270,8 +272,8 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
         <div className="nhsuk-grid-row">
           <div className="nhsuk-grid-column-one-third">
             {/*
-              Condition navigation — the NHS Contents list, each item an in-page
-              link to that condition's section on the right.
+              Page navigation — the NHS Contents list. Each item is its own page
+              (All products, or one condition); the current one is not a link.
               [Provenance: NHS] service-manual.nhs.uk/design-system/components/contents-list
             */}
             <nav className="nhsuk-contents-list hs-condition-nav" role="navigation" aria-labelledby={`${filterPanelId}-nav-heading`}>
@@ -279,11 +281,19 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
                 Product list
               </h2>
               <ol className="nhsuk-contents-list__list">
-                {sections.map(s => (
-                  <li key={s.id} className="nhsuk-contents-list__item">
-                    <a className="nhsuk-contents-list__link" href={`#${s.anchor}`}>
-                      {s.label}
-                    </a>
+                {pages.map(p => (
+                  <li
+                    key={p.id}
+                    className="nhsuk-contents-list__item"
+                    aria-current={p.id === page.id ? 'page' : undefined}
+                  >
+                    {p.id === page.id ? (
+                      <span className="nhsuk-contents-list__current">{p.label}</span>
+                    ) : (
+                      <Link className="nhsuk-contents-list__link" href={pageHref(p.id)}>
+                        {p.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ol>
@@ -352,14 +362,14 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
               </div>
             </div>
 
-            <ComparePanel
-              condition={compareCondition}
-              conditionLabel={compareConditionLabel}
-              allApps={apps}
-            />
+            {/* Comparing needs a shared condition, so Compare only appears on a condition page. */}
+            {condition !== 'all' && (
+              <ComparePanel condition={condition} conditionLabel={page.label} allApps={apps} />
+            )}
           </div>
 
           <div className="nhsuk-grid-column-two-thirds hs-catalogue-results">
+            <h2 className="nhsuk-heading-l nhsuk-u-margin-bottom-2">{page.label}</h2>
             <p className="nhsuk-body-m" id={`${filterPanelId}-count`}>
               <strong>{resultText}</strong>
             </p>
@@ -376,61 +386,46 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
               {resultSummary}
             </div>
 
-            {sections.map(s => {
-              const headingId = `${s.anchor}-heading`
-              const hasMatches = s.onStore.length > 0 || s.notOnStore.length > 0
-              return (
-                <section
-                  key={s.id}
-                  id={s.anchor}
-                  aria-labelledby={headingId}
-                  className="hs-condition-section nhsuk-u-margin-bottom-7"
-                >
-                  <h2 id={headingId} className="nhsuk-heading-l">{s.label}</h2>
-
-                  {!s.hasProducts ? (
-                    // [Provenance: NHS] Inset text for the empty state.
-                    <div className="nhsuk-inset-text nhsuk-u-margin-top-0">
-                      <span className="nhsuk-u-visually-hidden">Information: </span>
-                      <p className="nhsuk-u-font-weight-bold nhsuk-u-margin-bottom-1">Coming soon</p>
-                      <p className="nhsuk-u-margin-bottom-0">
-                        Products for this condition will be added to the catalogue soon.
-                      </p>
-                    </div>
-                  ) : !hasMatches ? (
-                    <div className="nhsuk-inset-text nhsuk-u-margin-top-0">
-                      <span className="nhsuk-u-visually-hidden">Information: </span>
-                      <p className="nhsuk-u-font-weight-bold nhsuk-u-margin-bottom-1">
-                        No products match the selected supervision model
-                      </p>
-                      <button type="button" className="hs-filter-panel__clear" onClick={clearAllFilters}>
-                        Clear filter
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      {s.onStore.length > 0 && (
-                        <ul className="nhsuk-list">
-                          {s.onStore.map(app => (
-                            <ProductCard key={app.id} app={app} condition={s.id} />
-                          ))}
-                        </ul>
-                      )}
-                      {s.notOnStore.length > 0 && (
-                        <>
-                          <h3 className="nhsuk-heading-m">Not on the Commissioning Store</h3>
-                          <ul className="nhsuk-list">
-                            {s.notOnStore.map(app => (
-                              <ProductCard key={app.id} app={app} condition={s.id} />
-                            ))}
-                          </ul>
-                        </>
-                      )}
-                    </>
-                  )}
-                </section>
-              )
-            })}
+            {!page.hasProducts ? (
+              // [Provenance: NHS] Inset text for the empty state.
+              <div className="nhsuk-inset-text nhsuk-u-margin-top-0">
+                <span className="nhsuk-u-visually-hidden">Information: </span>
+                <p className="nhsuk-u-font-weight-bold nhsuk-u-margin-bottom-1">Coming soon</p>
+                <p className="nhsuk-u-margin-bottom-0">
+                  Products for this condition will be added to the catalogue soon.
+                </p>
+              </div>
+            ) : resultCount === 0 ? (
+              <div className="nhsuk-inset-text nhsuk-u-margin-top-0">
+                <span className="nhsuk-u-visually-hidden">Information: </span>
+                <p className="nhsuk-u-font-weight-bold nhsuk-u-margin-bottom-1">
+                  No products match the selected supervision model
+                </p>
+                <button type="button" className="hs-filter-panel__clear" onClick={clearAllFilters}>
+                  Clear filter
+                </button>
+              </div>
+            ) : (
+              <>
+                {onStore.length > 0 && (
+                  <ul className="nhsuk-list">
+                    {onStore.map(app => (
+                      <ProductCard key={app.id} app={app} condition={condition} />
+                    ))}
+                  </ul>
+                )}
+                {notOnStore.length > 0 && (
+                  <>
+                    <h3 className="nhsuk-heading-m">Not on the Commissioning Store</h3>
+                    <ul className="nhsuk-list">
+                      {notOnStore.map(app => (
+                        <ProductCard key={app.id} app={app} condition={condition} />
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>
