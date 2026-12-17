@@ -818,12 +818,19 @@
    * Content: expands vertically; nested details sections; Apply submits draft.
    * [Provenance: GOV.UK filter-panel pattern]
    */
-  /* Filter panel — sits in a one-third NHS grid column. Collapsible behind a
-     "Filter" toggle on small screens; always open from tablet. */
+  /* Filter panel — sits in a one-third NHS grid column. Collapsed behind a
+     "Filter" toggle at every width; closed by default. */
   .hs-filter-panel {
     margin-bottom: var(--space-5);
     background: #fff;
     border: 1px solid var(--border);
+  }
+  /* Condition anchor nav above the filter panel; sections it links to. */
+  .hs-condition-nav {
+    margin-bottom: var(--space-5);
+  }
+  .hs-condition-section {
+    scroll-margin-top: var(--space-4);
   }
   .hs-filter-panel__header {
     display: flex;
@@ -884,6 +891,10 @@
     border-top: 1px solid var(--border);
   }
   .hs-filter-panel__content--open { display: block; }
+  /* White control faces on the grey surface, matching GOV.UK's treatment. */
+  .hs-filter-panel__content .nhsuk-checkboxes__label::before,
+  .hs-filter-panel__content .nhsuk-radios__label::before {
+    background-color: #fff;
   @media (min-width: 48.0625em) {
     .hs-filter-panel__content { display: block; }
   }
