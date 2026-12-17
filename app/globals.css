@@ -895,6 +895,7 @@
   .hs-filter-panel__content .nhsuk-checkboxes__label::before,
   .hs-filter-panel__content .nhsuk-radios__label::before {
     background-color: #fff;
+  }
   @media (min-width: 48.0625em) {
     .hs-filter-panel__content { display: block; }
   }

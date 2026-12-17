@@ -27,16 +27,6 @@ const conditionSections = conditionAreas
     anchor: `condition-${c.id}`,
   }))
 
-function ProductCard({ app }: { app: App }) {
-const conditionOptions = [
-  { id: 'all', label: 'All conditions' },
-  ...conditionAreas
-    .filter(c => c.id !== 'pulmonary_rehab')
-    .map(c => ({
-      id: c.id,
-      label: c.id === 'copd' ? 'COPD and pulmonary rehab' : c.label,
-    })),
-]
 /**
  * "Compare" checkbox on a card — only under a condition filter, so every
  * product picked shares it. Disabled once MAX_COMPARE others are picked.
@@ -45,7 +35,8 @@ function CompareCheckbox({ app, condition }: { app: App; condition: string }) {
   const { hydrated, isSelected, isFull, toggle } = useCompareSelection()
   const checked = hydrated && isSelected(condition, app.id)
   const blocked = hydrated && !checked && isFull(condition)
-  const inputId = `compare-${app.id}`
+  // A product can appear under several condition sections, so the id includes the condition.
+  const inputId = `compare-${condition}-${app.id}`
   return (
     <div className="nhsuk-checkboxes nhsuk-checkboxes--small hs-card-compare">
       <div className="nhsuk-checkboxes__item">
@@ -189,6 +180,11 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   const liveRegion = useRef<HTMLDivElement>(null)
+
+  /** The compare panel follows the condition the user most recently picked products from. */
+  const { latestCondition } = useCompareSelection()
+  const compareCondition = latestCondition ?? 'all'
+  const compareConditionLabel = conditionSections.find(c => c.id === compareCondition)?.label ?? ''
 
   /** Legacy `?condition=` links: jump to that condition's section. */
   useEffect(() => {
@@ -357,8 +353,8 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
             </div>
 
             <ComparePanel
-              condition={condition}
-              conditionLabel={conditionOptions.find(o => o.id === condition)?.label ?? ''}
+              condition={compareCondition}
+              conditionLabel={compareConditionLabel}
               allApps={apps}
             />
           </div>
@@ -416,7 +412,7 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
                       {s.onStore.length > 0 && (
                         <ul className="nhsuk-list">
                           {s.onStore.map(app => (
-                            <ProductCard key={app.id} app={app} />
+                            <ProductCard key={app.id} app={app} condition={s.id} />
                           ))}
                         </ul>
                       )}
@@ -425,7 +421,7 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
                           <h3 className="nhsuk-heading-m">Not on the Commissioning Store</h3>
                           <ul className="nhsuk-list">
                             {s.notOnStore.map(app => (
-                              <ProductCard key={app.id} app={app} />
+                              <ProductCard key={app.id} app={app} condition={s.id} />
                             ))}
                           </ul>
                         </>
@@ -435,36 +431,6 @@ export default function CatalogueClient({ apps }: { apps: App[] }) {
                 </section>
               )
             })}
-            {filteredSorted.length === 0 ? (
-              // [Provenance: NHS] Inset text for the empty state.
-              <div className="nhsuk-inset-text">
-                <span className="nhsuk-u-visually-hidden">Information: </span>
-                <p className="nhsuk-u-font-weight-bold nhsuk-u-margin-bottom-1">No apps match your filters</p>
-                <p className="nhsuk-u-margin-bottom-0">Try adjusting your filter criteria</p>
-              </div>
-            ) : (
-              <>
-                {onStore.length > 0 && (
-                  <ul className="nhsuk-list">
-                    {onStore.map((app) => (
-                      <ProductCard key={app.id} app={app} condition={condition} />
-                    ))}
-                  </ul>
-                )}
-                {notOnStore.length > 0 && (
-                  <section aria-labelledby="not-on-store-heading" className="nhsuk-u-margin-top-7">
-                    <h2 id="not-on-store-heading" className="nhsuk-heading-l">
-                      Not on the Commissioning Store
-                    </h2>
-                    <ul className="nhsuk-list">
-                      {notOnStore.map((app) => (
-                        <ProductCard key={app.id} app={app} condition={condition} />
-                      ))}
-                    </ul>
-                  </section>
-                )}
-              </>
-            )}
           </div>
         </div>
       </div>
